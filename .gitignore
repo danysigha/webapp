@@ -122,6 +122,9 @@ application-secrets.properties
 *.nar
 hs_err_pid*
 
+# BUT keep the Gradle wrapper JAR
+!gradle/wrapper/gradle-wrapper.jar
+
 # Package Files
 *.zip
 *.tar.gz
