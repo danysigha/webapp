@@ -22,7 +22,6 @@ public class RouterConfig {
         return RouterFunctions
                 .route(GET("/healthz"), handler::healthCheck)
                 .andRoute(RequestPredicates.path("/healthz"), handler::healthCheck)
-                .andRoute(POST("/api/auth/token"), handler::authenticate)
                 .andRoute(POST("/v1/user"), handler::createUser)
                 .andRoute(GET("/v1/user/self"), handler::getCurrentUser)
                 .andRoute(PUT("/v1/user/self"), handler::updateUser);
