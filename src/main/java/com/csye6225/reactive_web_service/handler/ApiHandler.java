@@ -18,7 +18,7 @@ import org.springframework.web.server.UnsupportedMediaTypeStatusException;
 import com.csye6225.reactive_web_service.exception.ReadOnlyFieldException;
 import com.csye6225.reactive_web_service.exception.UsernameConflictException;
 import com.csye6225.reactive_web_service.exception.ValidationException;
-import com.csye6225.reactive_web_service.service.AuthService;
+// import com.csye6225.reactive_web_service.service.AuthService;
 import com.csye6225.reactive_web_service.service.HealthCheckService;
 import com.csye6225.reactive_web_service.service.UserService;
 import com.csye6225.reactive_web_service.types.AuthRequest;
@@ -39,7 +39,7 @@ public class ApiHandler {
     private final UserService userService;
     private final Validator validator;
 
-    private final AuthService authService;
+    // private final AuthService authService;
     private final HealthCheckService healthCheckService;
 
     public Mono<ServerResponse> hello(ServerRequest request) {
@@ -47,16 +47,16 @@ public class ApiHandler {
         .body(BodyInserters.fromValue(new Greeting("Hello, from the secured endpoint!")));
     }
 
-    public Mono<ServerResponse> authenticate(ServerRequest request) {
-        return request.bodyToMono(AuthRequest.class)
-                .flatMap(authService::authenticate)
-                .flatMap(authResponse -> 
-                    ServerResponse.ok().bodyValue(authResponse)
-                )
-                .onErrorResume(e -> 
-                    ServerResponse.badRequest().bodyValue("Authentication failed: " + e.getMessage())
-                );
-    }
+    // public Mono<ServerResponse> authenticate(ServerRequest request) {
+    //     return request.bodyToMono(AuthRequest.class)
+    //             .flatMap(authService::authenticate)
+    //             .flatMap(authResponse -> 
+    //                 ServerResponse.ok().bodyValue(authResponse)
+    //             )
+    //             .onErrorResume(e -> 
+    //                 ServerResponse.badRequest().bodyValue("Authentication failed: " + e.getMessage())
+    //             );
+    // }
 
     public Mono<ServerResponse> createUser(ServerRequest request) {
 
@@ -67,7 +67,7 @@ public class ApiHandler {
         .flatMap(this::validate)
         .flatMap(userService::createUser)
         .flatMap(userResponse -> 
-            ServerResponse.status(201).bodyValue(userResponse)
+            ServerResponse.status(201).header("Location", "/v1/user/self").bodyValue(userResponse)
         )
         .onErrorResume(UsernameConflictException.class, e ->
             buildErrorResponse(HttpStatus.CONFLICT, "Conflict", e.getMessage(), path)
@@ -109,7 +109,7 @@ public class ApiHandler {
                     buildErrorResponse(
                         HttpStatus.NOT_FOUND, 
                         "Not Found", 
-                        "User account not found", 
+                        "Username must be a valid email address", 
                         path
                     )
                 )
@@ -201,66 +201,35 @@ public class ApiHandler {
         
         // Check HTTP method - only GET allowed
         if (!request.method().equals(HttpMethod.GET)) {
-            return buildErrorResponseWithCacheHeaders(
-                HttpStatus.METHOD_NOT_ALLOWED,
-                "Method Not Allowed",
-                "Only GET method is supported",
-                path
-            );
+            return ServerResponse.status(HttpStatus.METHOD_NOT_ALLOWED).build();  // No body
         }
         
         // Check for query parameters
         if (!request.queryParams().isEmpty()) {
-            return buildErrorResponseWithCacheHeaders(
-                HttpStatus.BAD_REQUEST,
-                "Bad Request",
-                "Query parameters are not allowed",
-                path
-            );
+            return ServerResponse.status(HttpStatus.BAD_REQUEST).build();  // No body
         }
         
         // Check for request body
         return request.bodyToMono(String.class)
-                .defaultIfEmpty("")
-                .flatMap(body -> {
-                    if (!body.isEmpty()) {
-                        return buildErrorResponseWithCacheHeaders(
-                            HttpStatus.BAD_REQUEST,
-                            "Bad Request",
-                            "Request body is not allowed",
-                            path
-                        );
-                    }
-                    
-                    // Perform health check (insert into database)
-                    return healthCheckService.performHealthCheck()
-                            .then(ServerResponse.ok()
-                                    .header("Cache-Control", "no-cache, no-store, must-revalidate")
-                                    .header("Pragma", "no-cache")
-                                    .build())
-                            .onErrorResume(e -> 
-                                buildErrorResponseWithCacheHeaders(
-                                    HttpStatus.SERVICE_UNAVAILABLE,
-                                    "Service Unavailable",
-                                    "Database connection failed",
-                                    path
-                                )
-                            );
-                });
+            .defaultIfEmpty("")
+            .flatMap(body -> {
+                if (!body.isEmpty()) {
+                    return ServerResponse.status(HttpStatus.BAD_REQUEST).build();  // No body
+                }
+                
+                // Perform health check
+                return healthCheckService.performHealthCheck()
+                    .then(ServerResponse.ok()
+                        .header("Cache-Control", "no-cache, no-store, must-revalidate")
+                        .header("Pragma", "no-cache")
+                        .build())
+                    .onErrorResume(e -> 
+                        ServerResponse.status(HttpStatus.SERVICE_UNAVAILABLE).build()  // No body
+                    );
+            });
     }
 
-    // Helper method for error responses with cache headers
-    private Mono<ServerResponse> buildErrorResponseWithCacheHeaders(
-            HttpStatus status, 
-            String error, 
-            String message, 
-            String path) {
-        return ServerResponse.status(status)
-                .header("Cache-Control", "no-cache, no-store, must-revalidate")
-                .header("Pragma", "no-cache")
-                .bodyValue(new ErrorResponse(error, message, Instant.now(), path));
-    }
-
+    
     private Mono<UserUpdateRequest> validateUpdate(UserUpdateRequest request) {
         BeanPropertyBindingResult errors = new BeanPropertyBindingResult(request, "userUpdateRequest");
         validator.validate(request, errors);

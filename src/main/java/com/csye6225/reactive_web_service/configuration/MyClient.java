@@ -14,6 +14,16 @@ public class MyClient {
     private final WebClient client;
     private String baseUrl;
 
+    // @Value("${app.base-url}") tells Spring:
+    // During bean creation, look up the property app.base-url 
+    // from your configuration. 
+
+    // Inject that value into the 
+    // baseUrl parameter. 
+
+    // This happens before your constructor 
+    // runs, so baseUrl has the actual value when you use it
+
     public MyClient(WebClient.Builder builder,
                           @Value("${app.base-url}") String baseUrl) {
         this.client = builder.baseUrl(baseUrl).build();

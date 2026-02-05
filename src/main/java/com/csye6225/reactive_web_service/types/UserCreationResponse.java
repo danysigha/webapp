@@ -5,6 +5,8 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 
 @Getter
@@ -12,9 +14,18 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class UserCreationResponse {
     private Long id;
+
+    @JsonProperty("first_name")
     private String firstName;
+
+    @JsonProperty("last_name")
     private String lastName;
+
     private String username;
+
+    @JsonProperty("account_created")
     private Instant accountCreated;
+
+    @JsonProperty("account_updated")
     private Instant accountUpdated;
 }
