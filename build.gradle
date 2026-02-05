@@ -31,8 +31,15 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
     runtimeOnly 'org.postgresql:postgresql:42.6.0'
     implementation 'com.zaxxer:HikariCP'
+
+    testImplementation 'org.testcontainers:testcontainers:2.0.3'
+    testImplementation 'org.testcontainers:testcontainers-postgresql:2.0.3'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter:2.0.3'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-webclient-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+    testImplementation 'io.rest-assured:rest-assured:6.0.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
