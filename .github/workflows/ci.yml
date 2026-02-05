@@ -25,12 +25,3 @@ jobs:
       
       - name: Build and run tests
         run: ./gradlew test --no-daemon
-      
-      - name: Publish test results
-        uses: dorny/test-reporter@v1
-        if: always()
-        with:
-          name: Test Results
-          path: build/test-results/test/*.xml
-          reporter: java-junit
-          fail-on-error: true
