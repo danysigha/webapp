@@ -13,6 +13,6 @@ public class BaseIntegrationTest {
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
         registry.add("app.base-url", () -> "http://localhost:8080");
-        registry.add("jwt.key", () -> "test-jwt-secret-key-for-testing-purposes-only");
+        // registry.add("jwt.key", () -> "test-jwt-secret-key-for-testing-purposes-only");
     }
 }

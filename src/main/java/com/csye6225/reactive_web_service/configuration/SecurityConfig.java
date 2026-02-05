@@ -19,8 +19,6 @@ import com.csye6225.reactive_web_service.types.ErrorResponse;
 import tools.jackson.databind.json.JsonMapper;
 import reactor.core.publisher.Mono;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
 import java.time.Instant;
 
 @Configuration
