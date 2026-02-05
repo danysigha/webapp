@@ -21,7 +21,6 @@ import com.csye6225.reactive_web_service.exception.ValidationException;
 // import com.csye6225.reactive_web_service.service.AuthService;
 import com.csye6225.reactive_web_service.service.HealthCheckService;
 import com.csye6225.reactive_web_service.service.UserService;
-import com.csye6225.reactive_web_service.types.AuthRequest;
 import com.csye6225.reactive_web_service.types.ErrorResponse;
 import com.csye6225.reactive_web_service.types.Greeting;
 import com.csye6225.reactive_web_service.types.UserCreationRequest;
