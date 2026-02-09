@@ -17,7 +17,7 @@ A production-ready RESTful API built with Spring Boot WebFlux, featuring JWT aut
 - **Framework**: Spring Boot 4.0.2 (WebFlux)
 - **Language**: Java 21
 - **Database**: PostgreSQL 17
-- **Authentication**: JWT (HMAC SHA-256)
+- **Authentication**: HTTP Basic Auth
 - **Build Tool**: Gradle
 - **Containerization**: Docker & Docker Compose
 
@@ -27,7 +27,7 @@ A production-ready RESTful API built with Spring Boot WebFlux, featuring JWT aut
 - Docker Compose v2.x or higher
 - Port 8080 and 5432 available on your machine
 
-## Quick Start
+## Deployment Instructions (Local via Docker Compose)
 
 ### 1. Fork the Repository and clone it
 ```bash
@@ -47,7 +47,6 @@ Edit `docker-compose.yml` and replace the following placeholders:
 - `<database-name>` - Your PostgreSQL database name (e.g., `assignment1_db`)
 - `<database-username>` - Your PostgreSQL username (e.g., `assignment1_user`)
 - `<database-password>` - Your PostgreSQL password (e.g., `SecurePassword123!`)
-- `<jwt-secret-key>` - Your JWT signing key (minimum 32 characters, e.g., `my-super-secret-jwt-key-at-least-32-chars`)
 
 **Example:**
 ```yaml
@@ -63,7 +62,6 @@ services:
       POSTGRES_DB: assignment1_db
       POSTGRES_USER: assignment1_user
       POSTGRES_PASSWORD: SecurePassword123!
-      jwt.key: my-super-secret-jwt-key-at-least-32-chars
 ```
 
 ### 3. Build and Run
@@ -86,6 +84,12 @@ curl http://localhost:8080/healthz
 
 Expected response: `HTTP 200 OK` (empty body)
 
+### 5. Stop the Application
+
+```bash
+docker compose down --volumes
+```
+
 ## API Endpoints
 
 ### Public Endpoints
@@ -94,7 +98,6 @@ Expected response: `HTTP 200 OK` (empty body)
 |--------|----------|-------------|
 | GET | `/healthz` | Health check endpoint |
 | POST | `/v1/user` | Create new user account |
-| POST | `/api/auth/token` | Authenticate and get JWT token |
 
 ### Protected Endpoints (Requires JWT)
 
@@ -227,6 +230,20 @@ All errors return a consistent JSON format:
 | 415 | Unsupported Media Type - Content-Type must be application/json |
 | 503 | Service Unavailable - Database connection failed |
 
+## Testing
+
+Integrated API Tests are automated via the REST Assured library.
+
+### Make the tests executable
+```bash
+chmod +x gradlew
+```
+
+### Build and run the tests
+```bash
+./gradlew test --no-daemon
+```
+
 ## Database Management
 
 ### Access PostgreSQL
@@ -244,7 +261,7 @@ docker compose exec db psql -U <your-username> -d <your-database> -c "SELECT * F
 ### Reset Database
 ```bash
 # Stop and remove volumes
-docker compose down -volumes
+docker compose down --volumes
 
 # Restart (creates fresh database)
 docker compose up --build
@@ -273,7 +290,7 @@ docker compose logs -f app
 docker compose down
 
 # Stop and remove volumes (deletes all data)
-docker compose down -volumes
+docker compose down --volumes
 ```
 
 ### Rebuild Application
