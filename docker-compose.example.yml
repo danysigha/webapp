@@ -25,7 +25,6 @@ services:
       POSTGRES_USER: <database-username>
       POSTGRES_PASSWORD: <database-password>
       BASE_URL: http://app:8080
-      jwt.key: <jwt-secret-key>
     
 volumes:
   postgres_data:
