@@ -18,7 +18,6 @@ import com.csye6225.reactive_web_service.service.CustomUserDetailsService;
 import com.csye6225.reactive_web_service.types.ErrorResponse;
 import tools.jackson.databind.json.JsonMapper;
 import reactor.core.publisher.Mono;
-
 import java.time.Instant;
 
 @Configuration
@@ -26,43 +25,43 @@ import java.time.Instant;
 public class SecurityConfig {
 
     private final JsonMapper jsonMapper;
-    
+
     public SecurityConfig(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
     }
 
+    // Disabling CSRF Protection is only recommended when the application
+    // is never used within a browser.
+
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
         return http
-            .csrf(ServerHttpSecurity.CsrfSpec::disable)
-            .authorizeExchange(auth -> auth
-                .pathMatchers("/v1/user").permitAll()
-                .pathMatchers("/healthz").permitAll()
-                .anyExchange().authenticated()
-            )
-            .httpBasic(basic -> basic
-                .authenticationEntryPoint((exchange, ex) -> {
-                    exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                    exchange.getResponse().getHeaders().set("WWW-Authenticate", "Basic realm=\"API\"");
-                    exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
-                    
-                    ErrorResponse errorResponse = new ErrorResponse(
-                        "Unauthorized",
-                        "Authentication credentials are missing or invalid",
-                        Instant.now(),
-                        exchange.getRequest().getPath().value()
-                    );
-                    
-                    try {
-                        byte[] bytes = jsonMapper.writeValueAsBytes(errorResponse);
-                        DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
-                        return exchange.getResponse().writeWith(Mono.just(buffer));
-                    } catch (Exception e) {
-                        return Mono.error(e);
-                    }
-                })
-            )
-            .build();
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(auth -> auth
+                        .pathMatchers("/v1/user").permitAll()
+                        .pathMatchers("/healthz").permitAll()
+                        .anyExchange().authenticated())
+                .httpBasic(basic -> basic
+                        .authenticationEntryPoint((exchange, ex) -> {
+                            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                            exchange.getResponse().getHeaders().set("WWW-Authenticate", "Basic realm=\"API\"");
+                            exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+                            ErrorResponse errorResponse = new ErrorResponse(
+                                    "Unauthorized",
+                                    "Authentication credentials are missing or invalid",
+                                    Instant.now(),
+                                    exchange.getRequest().getPath().value());
+
+                            try {
+                                byte[] bytes = jsonMapper.writeValueAsBytes(errorResponse);
+                                DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
+                                return exchange.getResponse().writeWith(Mono.just(buffer));
+                            } catch (Exception e) {
+                                return Mono.error(e);
+                            }
+                        }))
+                .build();
     }
 
     @Bean
@@ -88,48 +87,49 @@ public class SecurityConfig {
     }
 }
 
-    // @Bean
-    // public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
-    //     return http
-    //             .csrf(ServerHttpSecurity.CsrfSpec::disable)
-    //             .authorizeExchange(auth -> auth
-    //                     .pathMatchers("/hello").permitAll() // hello endpoint open
-    //                     .pathMatchers("/api/auth/token").permitAll() // login endpoint open
-    //                     .pathMatchers("/v1/user").permitAll()
-    //                     .pathMatchers("/healthz").permitAll()
-    //                     .anyExchange().authenticated()               // everything else secured
-    //             )
-    //             .oauth2ResourceServer(oauth2 -> oauth2
-    //                 .jwt(withDefaults())
-                    // .authenticationEntryPoint((exchange, ex) -> {
-                    //     exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-                    //     exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
-                        
-                    //     ErrorResponse errorResponse = new ErrorResponse(
-                    //         "Unauthorized",
-                    //         "Authentication credentials are missing or invalid",
-                    //         Instant.now(),
-                    //         exchange.getRequest().getPath().value()
-                    //     );
-                        
-                        // try {
-                        //     byte[] bytes = objectMapper.writeValueAsBytes(errorResponse);
-                        //     DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
-                        //     return exchange.getResponse().writeWith(Mono.just(buffer));
-                        // } catch (Exception e) {
-                        //     return Mono.error(e);
-                        // }
-    //                 })
-    //             ) // JWT resource server
-    //             .build();
-    // }
+// @Bean
+// public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)
+// {
+// return http
+// .csrf(ServerHttpSecurity.CsrfSpec::disable)
+// .authorizeExchange(auth -> auth
+// .pathMatchers("/hello").permitAll() // hello endpoint open
+// .pathMatchers("/api/auth/token").permitAll() // login endpoint open
+// .pathMatchers("/v1/user").permitAll()
+// .pathMatchers("/healthz").permitAll()
+// .anyExchange().authenticated() // everything else secured
+// )
+// .oauth2ResourceServer(oauth2 -> oauth2
+// .jwt(withDefaults())
+// .authenticationEntryPoint((exchange, ex) -> {
+// exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+// exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
 
-    
-    // @Bean
-    // public ReactiveAuthenticationManager reactiveAuthenticationManager(ReactiveUserDetailsService userDetailsService,
-    //                                                                    PasswordEncoder passwordEncoder) {
-    //     UserDetailsRepositoryReactiveAuthenticationManager manager =
-    //             new UserDetailsRepositoryReactiveAuthenticationManager(userDetailsService);
-    //     manager.setPasswordEncoder(passwordEncoder);
-    //     return manager;
-    // }
+// ErrorResponse errorResponse = new ErrorResponse(
+// "Unauthorized",
+// "Authentication credentials are missing or invalid",
+// Instant.now(),
+// exchange.getRequest().getPath().value()
+// );
+
+// try {
+// byte[] bytes = objectMapper.writeValueAsBytes(errorResponse);
+// DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
+// return exchange.getResponse().writeWith(Mono.just(buffer));
+// } catch (Exception e) {
+// return Mono.error(e);
+// }
+// })
+// ) // JWT resource server
+// .build();
+// }
+
+// @Bean
+// public ReactiveAuthenticationManager
+// reactiveAuthenticationManager(ReactiveUserDetailsService userDetailsService,
+// PasswordEncoder passwordEncoder) {
+// UserDetailsRepositoryReactiveAuthenticationManager manager =
+// new UserDetailsRepositoryReactiveAuthenticationManager(userDetailsService);
+// manager.setPasswordEncoder(passwordEncoder);
+// return manager;
+// }

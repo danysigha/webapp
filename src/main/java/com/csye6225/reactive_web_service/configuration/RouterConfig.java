@@ -13,18 +13,59 @@ import static org.springframework.web.reactive.function.server.RequestPredicates
 import static org.springframework.web.reactive.function.server.RequestPredicates.POST;
 import static org.springframework.web.reactive.function.server.RequestPredicates.PUT;
 
-
 @Configuration
 public class RouterConfig {
 
     @Bean
     public RouterFunction<ServerResponse> apiRoutes(ApiHandler handler) {
         return RouterFunctions
-                .route(GET("/healthz"), handler::healthCheck)
-                .andRoute(RequestPredicates.path("/healthz"), handler::healthCheck)
+                .route(RequestPredicates.path("/healthz"), handler::healthCheck)
                 .andRoute(POST("/v1/user"), handler::createUser)
                 .andRoute(GET("/v1/user/self"), handler::getCurrentUser)
                 .andRoute(PUT("/v1/user/self"), handler::updateUser);
-                // Add more routes here
+        // Add more routes here
     }
 }
+
+// Spring configuration consists of at least one and typically more
+// than one bean definition that the container must manage. Java configuration
+// typically uses @Bean-annotated methods within a @Configuration class, each
+// corresponding to one bean definition.
+
+// These bean definitions correspond to the actual objects that make up your
+// application.
+
+// This is functional routing in Spring WebFlux - an alternative to the
+// traditional @RestController / @RequestMapping approach.
+
+// This is router-based configuration for defining your API endpoints.
+// Instead of using annotations on controller methods, you define routes
+// functionally.
+
+
+
+// **Flow:**
+
+// 1. HTTP Request arrives
+//    ↓
+// 2. Spring checks RouterFunction routes in order
+//    ↓
+// 3. First matching route found
+//    ↓
+// 4. Calls the handler method
+//    ↓
+// 5. Handler returns Mono<ServerResponse>
+//    ↓
+// 6. Spring sends response to client
+
+
+
+
+// Annotated vs Functional Routing
+// Feature                Annotated (@RestController)         Functional (RouterFunction)
+// Style                  Declarative annotations             Programmatic/functional
+// Configuration          Scattered across classes            Centralized in one place
+// Composability          Limited                             Highly composable
+// Type Safety            Less (strings in annotations)       More (compile-time checks)
+// Testing                Need full context                   Can test handlers in isolation
+// Learning Curve         Easier for beginners                Steeper, more functional

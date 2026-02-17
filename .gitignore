@@ -96,7 +96,11 @@ postgres-data/
 /data/
 *.sql
 
+# BUT keep the flyway migration files 
+!**/db/migration/*.sql
+
 # Environment Variables & Secrets
+
 .env
 .env.local
 .env.*.local

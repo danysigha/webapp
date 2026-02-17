@@ -1,24 +1,41 @@
-version: '1.0.0'
+spring:
+    application:
+        name: reactive-web-service
+    # Keep datasource config - Testcontainers will override the URL
+    datasource:
+      # Dummy values - Testcontainers will replace these via @DynamicPropertySource
+      url: jdbc:postgresql://localhost:5432/test
+      username: test
+      password: test
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        maximum-pool-size: 10
+        minimum-idle: 5
+        connection-timeout: 30000
+        idle-timeout: 600000
+        max-lifetime: 1800000
 
-services:
-  db:
-    image: postgres:17
-    environment:
-      POSTGRES_DB: assignment1_db
-      POSTGRES_USER: assignment1_user
-      POSTGRES_PASSWORD: assignment1_pass
-    ports:
-      - "5432:5432"
-  
-  app:
-    build: .
-    depends_on:
-      - db
-    ports:
-      - "8080:8080"
-    environment:
-      POSTGRES_HOST: db
-      POSTGRES_DB: assignment1_db
-      POSTGRES_USER: assignment1_user
-      POSTGRES_PASSWORD: assignment1_pass
-      BASE_URL: http://app:8080
+    jpa:
+        hibernate:
+            ddl-auto: validate
+            jdbc:
+                time_zone: UTC
+        show-sql: true
+        properties:
+            hibernate:
+                dialect: org.hibernate.dialect.PostgreSQLDialect
+
+    flyway:
+        enabled: false
+
+app:
+    base-url: http://localhost:8080  # Dummy value for bean creation
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.hibernate.tool.schema: DEBUG          # Shows validation errors
+    org.hibernate.SQL: DEBUG                  # Shows SQL
+    org.springframework.orm.jpa: DEBUG        # Shows JPA operations
+    org.flywaydb: DEBUG                       # Shows Flyway migrations
+    org.testcontainers: INFO                  # Shows container startup

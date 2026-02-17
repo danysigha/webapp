@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserCreationRequest {
-    
+
     @NotBlank(message = "First name is required")
     @Size(min = 1, max = 100, message = "First name must be between 1 and 100 characters")
     @JsonProperty("first_name")
@@ -31,6 +31,6 @@ public class UserCreationRequest {
     private String username;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
+    @Size(min = 8, max = 72, message = "Password must be between 8 and 128 characters")
     private String password;
 }

@@ -21,13 +21,13 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class HealthChecks {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "check_id")
     private Long checkId;
-    
+
     @CreatedDate
-    @Column(name = "check_datetime", nullable = false, updatable = false, columnDefinition = "TIMESTAMP")
+    @Column(name = "check_datetime", nullable = false, updatable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant checkDatetime;
 }

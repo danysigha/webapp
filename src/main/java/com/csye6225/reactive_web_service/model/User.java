@@ -16,10 +16,11 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.UUID;
 
 @Entity
 @Table(name = "users", uniqueConstraints = {
-    @UniqueConstraint(columnNames = "username")
+        @UniqueConstraint(columnNames = "username")
 })
 @EntityListeners(AuditingEntityListener.class)
 @Data
@@ -27,8 +28,8 @@ import lombok.NoArgsConstructor;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     @Column(nullable = false, unique = true, length = 255)
     private String username;
@@ -43,10 +44,10 @@ public class User {
     private String lastName;
 
     @CreatedDate
-    @Column(name = "account_created", nullable = false, updatable = false)
+    @Column(name = "account_created", nullable = false, updatable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant accountCreated;
 
     @LastModifiedDate
-    @Column(name = "account_updated", nullable = false)
+    @Column(name = "account_updated", nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant accountUpdated;
 }
