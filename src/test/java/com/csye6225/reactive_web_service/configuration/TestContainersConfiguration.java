@@ -38,17 +38,11 @@ public class TestContainersConfiguration {
 
     @Bean
     @ServiceConnection
-    @SuppressWarnings("resource") // Clear: "Spring handles cleanup of this resource"
+    @SuppressWarnings("resource")
     public PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:17"))
-                .withDatabaseName(getEnv("TEST_DB_NAME", "test"))
-                .withUsername(getEnv("TEST_DB_USER", "test"))
-                .withPassword(getEnv("TEST_DB_PASSWORD", "test"))
-                .withInitScript("db/migration/V1__initial_schema.sql");
-    }
-
-    private String getEnv(String key, String defaultValue) {
-        String value = System.getenv(key);
-        return value != null ? value : defaultValue;
+                .withDatabaseName("testdb")
+                .withUsername("testuser")
+                .withPassword("testpass");
     }
 }
