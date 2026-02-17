@@ -14,13 +14,15 @@ spring:
         driver-class-name: org.postgresql.Driver
     jpa:
         hibernate:
-            ddl-auto: update
+            ddl-auto: none
             jdbc:
                 time_zone: UTC
         show-sql: true
         properties:
             hibernate:
                 dialect: org.hibernate.dialect.PostgreSQLDialect
+    flyway:
+        enabled: false
 
 app:
     base-url: ${BASE_URL}
@@ -30,3 +32,69 @@ logging:
     org:
       springframework:
         security: DEBUG
+
+
+# JDBC
+# JDBC is an API that helps applications communicate with databases.
+# It allows Java programs to connect to a database, run queries, retrieve
+# and manipulate data. 
+
+# The JDBC DriverManager is the basic service for managing a set of 
+# JDBC drivers. This enables connections to any ODBC-accessible data source 
+# commonly using a specific driver, for example, a MySQL Java connector. 
+# We can connect to the database and open/close a transaction over it. 
+# Most importantly, we can use any database like MySQL, Oracle, or PostgreSQL 
+# only by changing the database driver.
+
+# The Data Source is important becuase it helps us understand how we can define
+# and get database connections in the working context.
+
+# The connection pool is a cache of database connection objects: we can use open
+# connections that live in active / passive states and reduce the number of times
+# they are created.
+
+# Distributed transactions: these consist of one or more statements that update 
+# data on multiple databases or resources within the same transaction. 
+
+
+
+# JPA = Java Persistence API
+# It is the specification (a set of interfaces + rules) 
+# of a set of functionalities and standards for ORM tools. 
+# It is used to examine control and persist data between Java 
+# objects and relational databases.
+
+# JPA is a specification that defines how an ORM framework should
+# function, whereas hibernate is an actual implementation of JPA
+# that provides ORM capabilities. 
+
+# Hibernate is used in mapping Java data types with SQL data types 
+# and database tables.
+
+# JPA defines EntityManager throught the EntityManagerFactory. Hibernate
+# defines Session through the SessionFactory. 
+
+# EntityManager is a standard interface that works with any JPA provider.
+# This includes providers other than Hibernate. 
+
+
+
+# FLYWAY
+
+# Automatically updating the database schema based on JPA entity 
+# changes is risky and error-prone, especially in production environments. 
+# Instead, it is recommended to use a database migration tool like Flyway.
+
+# The following are some of the issues associated with using JPA/Hibernate 
+# ddl-auto=true to apply database changes based on entity changes:
+
+# While ORM frameworks try their best to map object properties to appropriate 
+# column types, they may not always map to the expected data types.
+
+# JPA entity updates may not result in the expected DDL changes. For example, 
+# if you rename an entity property, then instead of renaming the column name, 
+# JPA/Hibernate creates a new column, leaving the old column unchanged.
+
+# JPA/Hibernate’s schema update mechanism doesn’t account for vendor-specific 
+# optimizations, such as custom column types, table partitions, or index types. 
+# This can limit performance tuning or lead to suboptimal database performance.

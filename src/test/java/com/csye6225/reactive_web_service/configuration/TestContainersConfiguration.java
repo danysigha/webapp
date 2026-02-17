@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-
 // @Configuration: Loaded when your actual application runs 
 // @TestConfiguration: Only loaded when tests run, and only 
 // when explicitly imported via @Import(TestContainersConfiguration.class)
@@ -22,7 +21,6 @@ import org.testcontainers.utility.DockerImageName;
 // This ensures singleton behavior even if you call 
 // the method multiple times
 
-
 // With proxyBeanMethods = false:
 // No CGLIB proxy is created
 // Calling a @Bean method directly just executes 
@@ -31,21 +29,26 @@ import org.testcontainers.utility.DockerImageName;
 // You're telling Spring: "I won't be calling these 
 // @Bean methods directly, so don't bother creating proxies"
 
-
 @TestConfiguration(proxyBeanMethods = false)
 public class TestContainersConfiguration {
 
-    // service connection Indicates that a field or method 
-    // is a ContainerConnectionSource which provides a service 
+    // service connection Indicates that a field or method
+    // is a ContainerConnectionSource which provides a service
     // that can be connected to.
 
     @Bean
     @ServiceConnection
-    @SuppressWarnings("resource")
+    @SuppressWarnings("resource") // Clear: "Spring handles cleanup of this resource"
     public PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:17"))
-                .withDatabaseName("testdb")
-                .withUsername("testuser")
-                .withPassword("testpass");
+                .withDatabaseName(getEnv("TEST_DB_NAME", "test"))
+                .withUsername(getEnv("TEST_DB_USER", "test"))
+                .withPassword(getEnv("TEST_DB_PASSWORD", "test"))
+                .withInitScript("db/migration/V1__initial_schema.sql");
+    }
+
+    private String getEnv(String key, String defaultValue) {
+        String value = System.getenv(key);
+        return value != null ? value : defaultValue;
     }
 }
