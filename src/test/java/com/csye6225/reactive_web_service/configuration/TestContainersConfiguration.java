@@ -38,11 +38,12 @@ public class TestContainersConfiguration {
 
     @Bean
     @ServiceConnection
-    @SuppressWarnings("resource")
+    @SuppressWarnings("resource") // Clear: "Spring handles cleanup of this resource"
     public PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:17"))
                 .withDatabaseName("testdb")
                 .withUsername("testuser")
-                .withPassword("testpass");
+                .withPassword("testpass")
+                .withInitScript("db/migration/V1__initial_schema.sql");
     }
 }
