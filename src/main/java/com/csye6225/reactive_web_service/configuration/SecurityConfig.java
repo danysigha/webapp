@@ -40,6 +40,7 @@ public class SecurityConfig {
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/v1/user").permitAll()
                         .pathMatchers("/healthz").permitAll()
+                        .pathMatchers("/v1/metadata").permitAll()
                         .anyExchange().authenticated())
                 .httpBasic(basic -> basic
                         .authenticationEntryPoint((exchange, ex) -> {

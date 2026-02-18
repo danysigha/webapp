@@ -22,7 +22,8 @@ public class RouterConfig {
                 .route(RequestPredicates.path("/healthz"), handler::healthCheck)
                 .andRoute(POST("/v1/user"), handler::createUser)
                 .andRoute(GET("/v1/user/self"), handler::getCurrentUser)
-                .andRoute(PUT("/v1/user/self"), handler::updateUser);
+                .andRoute(PUT("/v1/user/self"), handler::updateUser)
+                .andRoute(RequestPredicates.path("/v1/metadata"), handler::getCloudMetadata);
         // Add more routes here
     }
 }

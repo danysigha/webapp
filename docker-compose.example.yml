@@ -24,7 +24,6 @@ services:
       POSTGRES_DB: <database-name>
       POSTGRES_USER: <database-username>
       POSTGRES_PASSWORD: <database-password>
-      BASE_URL: http://app:8080
     
 volumes:
   postgres_data:

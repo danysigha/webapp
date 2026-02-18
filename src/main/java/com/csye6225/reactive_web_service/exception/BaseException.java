@@ -12,6 +12,12 @@ public abstract class BaseException extends RuntimeException {
         this.errorType = errorType;
     }
 
+    public BaseException(String message, HttpStatus status, String errorType, Throwable cause) {
+        super(message, cause);  // Throwable.cause is set here
+        this.status = status;
+        this.errorType = errorType;
+    }
+
     public HttpStatus getStatus() {
         return status;
     }

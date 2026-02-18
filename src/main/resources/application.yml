@@ -24,9 +24,6 @@ spring:
     flyway:
         enabled: false
 
-app:
-    base-url: ${BASE_URL}
-
 logging:
   level:
     org:
