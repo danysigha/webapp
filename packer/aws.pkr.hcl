@@ -42,7 +42,7 @@ variable "instance_type" {
 }
 
 variable "app_jar_path" {
-  type       = string
+  type        = string
   default     = ""
   description = "Path to the built JAR on the GitHub runner, passed in at build time"
 }
