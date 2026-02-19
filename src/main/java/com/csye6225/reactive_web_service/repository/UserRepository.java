@@ -1,10 +1,11 @@
 package com.csye6225.reactive_web_service.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.Optional;
 import com.csye6225.reactive_web_service.model.User;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByUsername(String username);
 }
 
