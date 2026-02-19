@@ -1,0 +1,46 @@
+name: Packer CI - Validate
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  packer-validate:
+    name: Format and Validate Packer Templates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: latest
+
+      - name: Initialize Packer plugins (AWS)
+        run: packer init packer/aws.pkr.hcl
+
+      - name: Initialize Packer plugins (GCP)
+        run: packer init packer/gcp.pkr.hcl
+
+      - name: Check formatting - AWS template
+        run: |
+          if ! packer fmt -check packer/aws.pkr.hcl; then
+            echo "AWS Packer template is not formatted. Run 'packer fmt packer/aws.pkr.hcl' locally and commit the changes."
+            exit 1
+          fi
+
+      - name: Check formatting - GCP template
+        run: |
+          if ! packer fmt -check packer/gcp.pkr.hcl; then
+            echo "GCP Packer template is not formatted. Run 'packer fmt packer/gcp.pkr.hcl' locally and commit the changes."
+            exit 1
+          fi
+
+      - name: Validate - AWS template
+        run: packer validate packer/aws.pkr.hcl
+
+      - name: Validate - GCP template
+        run: packer validate packer/gcp.pkr.hcl
