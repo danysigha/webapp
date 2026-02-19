@@ -58,7 +58,7 @@ source "googlecompute" "app" {
   # Sharing with DEMO project happens after the build via gcloud or Terraform
   # because GCP uses IAM-based sharing, not builder-level account lists like AWS.
 
-  network    = "default"
+  network      = "default"
   ssh_username = var.ssh_username
 
   disk_size = 20
@@ -81,7 +81,7 @@ source "googlecompute" "db" {
   image_description   = "CSYE6225 Database Image"
   image_family        = "csye6225-db"
 
-  network    = "default"
+  network      = "default"
   ssh_username = var.ssh_username
 
   disk_size = 20
