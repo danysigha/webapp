@@ -17,10 +17,10 @@ import reactor.netty.http.client.HttpClientRequest;
 public class CloudPlatformDetector {
     private final WebClient client;
     private final String provider;
-    
+
     public CloudPlatformDetector() {
         this.client = WebClient.create();
-        this.provider = getCloudPlatform().block(Duration.ofSeconds(5));
+        this.provider = getCloudPlatform().block(Duration.ofSeconds(10));
         log.info("Detected cloud platform: {}", this.provider);
     }
 
@@ -30,32 +30,48 @@ public class CloudPlatformDetector {
             .onErrorReturn("local");
     }
 
+    // ---------------------------------------------------------------------------
+    // AWS IMDSv2 requires a two-step process:
+    // 1. PUT to get a session token
+    // 2. GET metadata using that token in the header
+    // ---------------------------------------------------------------------------
     public Mono<String> tryAmazonMetadata() {
-        return this.client.get()
-        .uri("http://169.254.169.254/latest/meta-data/instance-id")
-        .httpRequest(httpRequest -> {
-            HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
-            reactorRequest.responseTimeout(Duration.ofSeconds(2));
-        })
-        .retrieve()
-        .bodyToMono(String.class)
-        .map(s -> "aws");
+        return this.client.put()
+            .uri("http://169.254.169.254/latest/api/token")
+            .header("X-aws-ec2-metadata-token-ttl-seconds", "21600")
+            .httpRequest(httpRequest -> {
+                HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
+                reactorRequest.responseTimeout(Duration.ofSeconds(2));
+            })
+            .retrieve()
+            .bodyToMono(String.class)
+            .flatMap(token ->
+                this.client.get()
+                    .uri("http://169.254.169.254/latest/meta-data/instance-id")
+                    .header("X-aws-ec2-metadata-token", token)
+                    .httpRequest(httpRequest -> {
+                        HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
+                        reactorRequest.responseTimeout(Duration.ofSeconds(2));
+                    })
+                    .retrieve()
+                    .bodyToMono(String.class)
+            )
+            .map(instanceId -> "aws");
     }
 
     public Mono<String> tryGoogleMetadata() {
         return this.client.get()
-        .uri("http://metadata.google.internal/computeMetadata/v1/project/project-id")
-        .httpRequest(httpRequest -> {
-            HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
-            reactorRequest.responseTimeout(Duration.ofSeconds(2));
-        })
-        .accept(MediaType.TEXT_PLAIN)
-        .header("Metadata-Flavor", "Google")
-        .retrieve()
-        .bodyToMono(String.class)
-        .map(s -> "gcp");
+            .uri("http://metadata.google.internal/computeMetadata/v1/project/project-id")
+            .httpRequest(httpRequest -> {
+                HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
+                reactorRequest.responseTimeout(Duration.ofSeconds(2));
+            })
+            .accept(MediaType.TEXT_PLAIN)
+            .header("Metadata-Flavor", "Google")
+            .retrieve()
+            .bodyToMono(String.class)
+            .map(s -> "gcp");
     }
-
 }
 
 // WHAT IS A WEBCLIENT?
