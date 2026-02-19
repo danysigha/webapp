@@ -17,7 +17,7 @@ public class DatabaseConfig {
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(true)
-                .baselineVersion("0")
+                .baselineVersion("1")
                 .load();
 
         flyway.migrate();

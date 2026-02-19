@@ -1,0 +1,24 @@
+[Unit]
+Description=CSYE6225 Reactive Spring Boot Application
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=appuser
+Group=csye6225
+WorkingDirectory=/opt/csye6225
+
+# This file does NOT exist in the image.
+# Terraform writes it via EC2 User Data on first boot.
+# It contains: POSTGRESQL_HOST, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
+EnvironmentFile=/etc/csye6225/env
+
+ExecStart=/usr/bin/java -jar /opt/csye6225/app.jar
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
