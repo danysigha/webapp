@@ -28,14 +28,14 @@ jobs:
       - name: Check formatting - AWS template
         run: |
           if ! packer fmt -check packer/aws.pkr.hcl; then
-            echo "AWS Packer template is not formatted. Run 'packer fmt packer/aws.pkr.hcl' locally and commit the changes."
+            echo "❌ AWS Packer template is not formatted. Run 'packer fmt packer/aws.pkr.hcl' locally and commit the changes."
             exit 1
           fi
 
       - name: Check formatting - GCP template
         run: |
           if ! packer fmt -check packer/gcp.pkr.hcl; then
-            echo "GCP Packer template is not formatted. Run 'packer fmt packer/gcp.pkr.hcl' locally and commit the changes."
+            echo "❌ GCP Packer template is not formatted. Run 'packer fmt packer/gcp.pkr.hcl' locally and commit the changes."
             exit 1
           fi
 
@@ -44,3 +44,25 @@ jobs:
 
       - name: Validate - GCP template
         run: packer validate packer/gcp.pkr.hcl
+
+  test:
+    name: Run Integration Tests
+    runs-on: ubuntu-latest
+    needs: packer-validate
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build and run tests
+        run: ./gradlew test --no-daemon
