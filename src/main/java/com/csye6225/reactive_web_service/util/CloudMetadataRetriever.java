@@ -19,100 +19,105 @@ import reactor.util.retry.Retry;
 @Component
 public class CloudMetadataRetriever {
 
-    private final WebClient client;
-    private final CloudPlatformDetector detector;
-    private final List<CloudMetadataProvider> providers;
-    private Mono<InstanceMetadata> cachedMetadata;
+        private final WebClient client;
+        private final CloudPlatformDetector detector;
+        private final List<CloudMetadataProvider> providers;
 
-    public CloudMetadataRetriever(WebClient client, CloudPlatformDetector detector,
-            List<CloudMetadataProvider> providers) {
-        this.client = client;
-        this.detector = detector;
-        this.providers = providers;
-        this.cachedMetadata = buildMetadataChain();
-    }
+        private final Mono<InstanceMetadata> cachedMetadata;
 
-    private Mono<CloudMetadataProvider> resolveProvider() {
-        return providers.stream()
-                .filter(p -> p.getProvider().equals(detector.getProvider()))
-                .findFirst()
-                .map(Mono::just)
-                .orElseGet(
-                        () -> Mono.error(
-                                new ServiceUnavailableException(
-                                        "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform.")));
-    }
+        public CloudMetadataRetriever(WebClient client, CloudPlatformDetector detector,
+                        List<CloudMetadataProvider> providers) {
+                this.client = client;
+                this.detector = detector;
+                this.providers = providers;
+                this.cachedMetadata = buildMetadataChain(); // build once, shared forever
+        }
 
-    private Mono<InstanceMetadata> buildMetadataChain() {
+        public Mono<InstanceMetadata> getMetadata() {
+                return cachedMetadata; // return the same shared Mono every time
+        }
 
-        return resolveProvider().flatMap(provider -> {
+        private Mono<CloudMetadataProvider> resolveProvider() {
+                return providers.stream()
+                                .filter(p -> p.getProvider().equals(detector.getProvider()))
+                                .findFirst()
+                                .map(Mono::just)
+                                .orElseGet(
+                                                () -> Mono.error(
+                                                                new ServiceUnavailableException(
+                                                                                "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform.")));
+        }
 
-            Mono<String> instanceIdMono = fetch(provider, provider.instanceIdPath());
+        private Mono<InstanceMetadata> buildMetadataChain() {
+                return resolveProvider().flatMap(provider -> {
 
-            Mono<String> regionMono = fetch(provider, provider.regionPath())
-                    .flatMap(provider::parseRegion);
+                        Mono<String> instanceIdMono = fetch(provider, provider.instanceIdPath());
+                        Mono<String> regionMono = fetch(provider, provider.regionPath())
+                                        .flatMap(provider::parseRegion);
+                        Mono<String> machineTypeMono = fetch(provider, provider.machineTypePath())
+                                        .flatMap(provider::parseMachineType);
+                        Mono<List<NetworkInterfaceMetadata>> interfacesMono = getNetworkInterfaces();
 
-            Mono<String> machineTypeMono = fetch(provider, provider.machineTypePath())
-                    .flatMap(provider::parseMachineType);
+                        return Mono.zip(instanceIdMono, regionMono, machineTypeMono, interfacesMono)
+                                        .map(tuple -> new InstanceMetadata(
+                                                        detector.getProvider(),
+                                                        tuple.getT1(),
+                                                        tuple.getT2(),
+                                                        tuple.getT3(),
+                                                        tuple.getT4()));
+                })
+                                .cache(
+                                                value -> Duration.ofMinutes(5), // cache success for 5 minutes
+                                                error -> Duration.ZERO, // never cache errors
+                                                () -> Duration.ZERO // never cache empty
+                                );
+        }
 
-            Mono<List<NetworkInterfaceMetadata>> interfacesMono = getNetworkInterfaces();
+        public Mono<String> fetch(CloudMetadataProvider p, String path) {
+                return this.client.get()
+                                .uri(p.getBaseUrl().concat(path))
+                                .headers(p.defaultHeaders())
+                                .retrieve()
+                                .bodyToMono(String.class)
+                                .timeout(Duration.ofSeconds(2))
+                                .retryWhen(
+                                                Retry.backoff(3, Duration.ofMillis(500))
+                                                                .filter(WebClientRequestException.class::isInstance))
+                                .onErrorMap(ex -> new ServiceUnavailableException(
+                                                "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform.",
+                                                ex));
+        }
 
-            return Mono.zip(instanceIdMono, regionMono, machineTypeMono, interfacesMono)
-                    .map(tuple -> new InstanceMetadata(
-                            detector.getProvider(),
-                            tuple.getT1(),
-                            tuple.getT2(),
-                            tuple.getT3(),
-                            tuple.getT4()));
-        }).cache(); // cache the result for all subscribers
+        public Mono<List<NetworkInterfaceMetadata>> getNetworkInterfaces() {
+                return resolveProvider().flatMap(
+                                provider -> fetch(provider, provider.networkInterfacesPath())
+                                                .flatMapMany(provider::parseNetworkInterfaces)
+                                                .flatMap(interfaceId -> {
+                                                        Mono<String> privateIpMono = fetch(provider,
+                                                                        provider.networkPrivateIpPath().replace(
+                                                                                        "<interfaceid>", interfaceId))
+                                                                        .flatMap(provider::parsePrivateIp);
 
-    }
+                                                        Mono<String> networkNameMono = fetch(provider,
+                                                                        provider.networkNamePath().replace(
+                                                                                        "<interfaceid>", interfaceId));
 
-    public Mono<InstanceMetadata> getMetadata() {
-        return cachedMetadata;
-    }
+                                                        Mono<Optional<String>> publicIpMono = fetch(provider,
+                                                                        provider.networkPublicIpPath().replace(
+                                                                                        "<interfaceid>", interfaceId))
+                                                                        .flatMap(provider::parsePublicIp)
+                                                                        .map(Optional::of)
+                                                                        .onErrorResume(e -> Mono
+                                                                                        .just(Optional.empty()));
 
-    public Mono<String> fetch(CloudMetadataProvider p, String path) {
-        return this.client.get()
-                .uri(p.getBaseUrl().concat(path))
-                .headers(p.defaultHeaders())
-                .retrieve()
-                .bodyToMono(String.class)
-                .timeout(Duration.ofSeconds(2))
-                .retryWhen(
-                        Retry.backoff(3, Duration.ofMillis(500))
-                                .filter(WebClientRequestException.class::isInstance))
-                .onErrorMap(ex -> new ServiceUnavailableException(
-                        "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform.",
-                        ex));
-    }
-
-    public Mono<List<NetworkInterfaceMetadata>> getNetworkInterfaces() {
-        return resolveProvider().flatMap(
-                provider -> fetch(provider, provider.networkInterfacesPath())
-                        .flatMapMany(provider::parseNetworkInterfaces)
-                        .flatMap(interfaceId -> {
-                            Mono<String> privateIpMono = fetch(provider,
-                                    provider.networkPrivateIpPath().replace("<interfaceid>", interfaceId))
-                                    .flatMap(provider::parsePrivateIp);
-
-                            Mono<String> networkNameMono = fetch(provider,
-                                    provider.networkNamePath().replace("<interfaceid>", interfaceId));
-
-                            Mono<Optional<String>> publicIpMono = fetch(provider,
-                                    provider.networkPublicIpPath().replace("<interfaceid>", interfaceId))
-                                    .flatMap(provider::parsePublicIp)
-                                    .map(Optional::of)
-                                    .onErrorResume(e -> Mono.just(Optional.empty()));
-
-                            return Mono.zip(privateIpMono, publicIpMono, networkNameMono)
-                                    .map(tuple -> new NetworkInterfaceMetadata(
-                                            interfaceId,
-                                            tuple.getT1(),
-                                            tuple.getT2(),
-                                            tuple.getT3()));
-                        })
-                        .collectList());
-    }
+                                                        return Mono.zip(privateIpMono, publicIpMono, networkNameMono)
+                                                                        .map(tuple -> new NetworkInterfaceMetadata(
+                                                                                        interfaceId,
+                                                                                        tuple.getT1(),
+                                                                                        tuple.getT2(),
+                                                                                        tuple.getT3()));
+                                                })
+                                                .collectList());
+        }
 
 }
