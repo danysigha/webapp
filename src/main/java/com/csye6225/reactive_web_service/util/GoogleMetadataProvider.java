@@ -26,37 +26,37 @@ public class GoogleMetadataProvider implements CloudMetadataProvider {
 
     @Override
     public String instanceIdPath() {
-        return "instance/id";
+        return getBaseUrl().concat("instance/id");
     }
 
     @Override
     public String regionPath() {
-        return "instance/zone";
+        return getBaseUrl().concat("instance/zone");
     }
 
     @Override
     public String machineTypePath() {
-        return "instance/machine-type";
+        return getBaseUrl().concat("instance/machine-type");
     }
 
     @Override
     public String networkInterfacesPath() {
-        return "instance/network-interfaces/";
+        return getBaseUrl().concat("instance/network-interfaces/");
     }
 
     @Override
     public String networkPrivateIpPath() {
-        return "<interfaceid>/ip";
+        return getBaseUrl().concat("instance/network-interfaces/<interfaceid>/ip");
     }
 
     @Override
     public String networkPublicIpPath() {
-        return "<interfaceid>/access-configs/0/external-ip";
+        return getBaseUrl().concat("instance/network-interfaces/<interfaceid>/access-configs/0/external-ip");
     }
 
     @Override
     public String networkNamePath() {
-        return "<interfaceid>/network";
+        return getBaseUrl().concat("instance/network-interfaces/<interfaceid>/network");
     }
 
     @Override
@@ -84,6 +84,17 @@ public class GoogleMetadataProvider implements CloudMetadataProvider {
                     "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform."));
         }
         return Mono.just(machineType);
+    }
+
+    @Override
+    public Mono<String> parseNetworkName(String raw) {
+        String networkName = StringUtils.getFilename(raw);
+
+        if (networkName == null || networkName.isEmpty()) {
+            return Mono.error(new ServiceUnavailableException(
+                    "Unable to retrieve instance metadata. The application may not be running on a supported cloud platform."));
+        }
+        return Mono.just(networkName);
     }
 
 }

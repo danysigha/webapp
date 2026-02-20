@@ -75,7 +75,7 @@ public class CloudMetadataRetriever {
 
         public Mono<String> fetch(CloudMetadataProvider p, String path) {
                 return this.client.get()
-                                .uri(p.getBaseUrl().concat(path))
+                                .uri(path)
                                 .headers(p.defaultHeaders())
                                 .retrieve()
                                 .bodyToMono(String.class)
@@ -100,7 +100,8 @@ public class CloudMetadataRetriever {
 
                                                         Mono<String> networkNameMono = fetch(provider,
                                                                         provider.networkNamePath().replace(
-                                                                                        "<interfaceid>", interfaceId));
+                                                                                        "<interfaceid>", interfaceId))
+                                                                        .flatMap(provider::parseNetworkName);
 
                                                         Mono<Optional<String>> publicIpMono = fetch(provider,
                                                                         provider.networkPublicIpPath().replace(
