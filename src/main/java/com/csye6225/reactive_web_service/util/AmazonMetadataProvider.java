@@ -23,12 +23,17 @@ public class AmazonMetadataProvider implements CloudMetadataProvider {
                 .retrieve()
                 .bodyToMono(String.class)
                 .timeout(Duration.ofSeconds(2))
+                .onErrorReturn("")
                 .block();
     }
 
     @Override
     public Consumer<HttpHeaders> defaultHeaders() {
-        return headers -> headers.set("X-aws-ec2-metadata-token", token);
+        return headers -> {
+            if (token != null && !token.isEmpty()) {
+                headers.set("X-aws-ec2-metadata-token", token);
+            }
+        };
     }
 
     @Override
