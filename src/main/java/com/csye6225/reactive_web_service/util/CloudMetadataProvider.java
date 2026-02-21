@@ -57,6 +57,10 @@ public interface CloudMetadataProvider {
         return Mono.just(raw);
     }
 
+    default Mono<String> parseNetworkName(String raw) {
+        return Mono.just(raw);
+    }
+
     default Consumer<HttpHeaders> defaultHeaders() {
         return headers -> {
         };
