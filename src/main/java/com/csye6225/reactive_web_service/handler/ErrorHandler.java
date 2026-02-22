@@ -69,9 +69,15 @@ public class ErrorHandler {
                 Instant.now(),
                 path);
 
-        return ServerResponse
+        var responseSpec = ServerResponse
                 .status(status)
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(errorResponse);
+                .contentType(MediaType.APPLICATION_JSON);
+        
+        // Add WWW-Authenticate header for 401 Unauthorized responses
+        if (status == HttpStatus.UNAUTHORIZED) {
+            responseSpec = responseSpec.header("WWW-Authenticate", "Basic realm=\"Access to course catalog\"");
+        }
+        
+        return responseSpec.bodyValue(errorResponse);
     }
 }
