@@ -29,5 +29,5 @@ EXPOSE 8080
 RUN useradd app && chown app:app /opt/app
 USER app
 
-COPY --from=builder /opt/app/build/**/*.jar app.jar
+COPY --from=builder /opt/app/build/libs/app.jar app.jar
 ENTRYPOINT ["java", "-jar", "/opt/app/app.jar"]

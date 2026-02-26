@@ -5,11 +5,13 @@ import java.time.Duration;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import io.netty.channel.ChannelOption;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
-import reactor.netty.http.client.HttpClientRequest;
+import reactor.netty.http.client.HttpClient;
 
 @Slf4j
 @Getter
@@ -19,15 +21,23 @@ public class CloudPlatformDetector {
     private final String provider;
 
     public CloudPlatformDetector() {
-        this.client = WebClient.create();
-        this.provider = getCloudPlatform().block(Duration.ofSeconds(10));
+
+        HttpClient httpClient = HttpClient.create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 2000)
+                .resolver(spec -> spec.queryTimeout(Duration.ofSeconds(2)));
+
+        this.client = WebClient.builder()
+                .clientConnector(new ReactorClientHttpConnector(httpClient))
+                .build();
+
+        this.provider = getCloudPlatform().block(Duration.ofSeconds(8));
         log.info("Detected cloud platform: {}", this.provider);
     }
 
     public Mono<String> getCloudPlatform() {
         return tryAmazonMetadata()
-            .onErrorResume(ex -> tryGoogleMetadata())
-            .onErrorReturn("local");
+                .onErrorResume(ex -> tryGoogleMetadata())
+                .onErrorReturn("local");
     }
 
     // ---------------------------------------------------------------------------
@@ -37,40 +47,26 @@ public class CloudPlatformDetector {
     // ---------------------------------------------------------------------------
     public Mono<String> tryAmazonMetadata() {
         return this.client.put()
-            .uri("http://169.254.169.254/latest/api/token")
-            .header("X-aws-ec2-metadata-token-ttl-seconds", "21600")
-            .httpRequest(httpRequest -> {
-                HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
-                reactorRequest.responseTimeout(Duration.ofSeconds(2));
-            })
-            .retrieve()
-            .bodyToMono(String.class)
-            .flatMap(token ->
-                this.client.get()
-                    .uri("http://169.254.169.254/latest/meta-data/instance-id")
-                    .header("X-aws-ec2-metadata-token", token)
-                    .httpRequest(httpRequest -> {
-                        HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
-                        reactorRequest.responseTimeout(Duration.ofSeconds(2));
-                    })
-                    .retrieve()
-                    .bodyToMono(String.class)
-            )
-            .map(instanceId -> "aws");
+                .uri("http://169.254.169.254/latest/api/token")
+                .header("X-aws-ec2-metadata-token-ttl-seconds", "21600")
+                .retrieve()
+                .bodyToMono(String.class)
+                .flatMap(token -> this.client.get()
+                        .uri("http://169.254.169.254/latest/meta-data/instance-id")
+                        .header("X-aws-ec2-metadata-token", token)
+                        .retrieve()
+                        .bodyToMono(String.class))
+                .map(instanceId -> "aws");
     }
 
     public Mono<String> tryGoogleMetadata() {
         return this.client.get()
-            .uri("http://metadata.google.internal/computeMetadata/v1/project/project-id")
-            .httpRequest(httpRequest -> {
-                HttpClientRequest reactorRequest = httpRequest.getNativeRequest();
-                reactorRequest.responseTimeout(Duration.ofSeconds(2));
-            })
-            .accept(MediaType.TEXT_PLAIN)
-            .header("Metadata-Flavor", "Google")
-            .retrieve()
-            .bodyToMono(String.class)
-            .map(s -> "gcp");
+                .uri("http://metadata.google.internal/computeMetadata/v1/project/project-id")
+                .accept(MediaType.TEXT_PLAIN)
+                .header("Metadata-Flavor", "Google")
+                .retrieve()
+                .bodyToMono(String.class)
+                .map(s -> "gcp");
     }
 }
 
