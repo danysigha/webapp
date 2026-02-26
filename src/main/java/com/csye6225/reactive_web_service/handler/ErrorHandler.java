@@ -2,6 +2,9 @@ package com.csye6225.reactive_web_service.handler;
 
 import com.csye6225.reactive_web_service.exception.BaseException;
 import com.csye6225.reactive_web_service.types.ErrorResponse;
+
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.core.codec.CodecException;
 import org.springframework.core.codec.DecodingException;
 import org.springframework.http.HttpStatus;
@@ -14,6 +17,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 
+@Slf4j
 public class ErrorHandler {
 
     public static Mono<ServerResponse> handleError(Throwable error, String path) {
@@ -26,6 +30,9 @@ public class ErrorHandler {
             status = baseEx.getStatus();
             errorType = baseEx.getErrorType();
             message = baseEx.getMessage();
+            log.error("Cloud instance metadata retrieval failed, returning 503: {}",
+                    error.getMessage(), error); // add the error as the third arg to get stack trace
+
         } else if (error instanceof UsernameNotFoundException) {
             status = HttpStatus.UNAUTHORIZED;
             errorType = "Unauthorized";
@@ -43,15 +50,13 @@ public class ErrorHandler {
             errorType = "Unsupported Media Type";
             message = "Content-Type must be application/json";
         } else {
-            System.err.println("=== UNHANDLED EXCEPTION ===");
-            System.err.println("Exception type: " + error.getClass().getName());
-            System.err.println("Message: " + error.getMessage());
+            log.error("=== UNHANDLED EXCEPTION ===");
+            log.error("Exception type: " + error.getClass().getName());
+            log.error("Message: " + error.getMessage());
             if (error.getCause() != null) {
-                System.err.println("Cause: " + error.getCause().getClass().getName());
-                System.err.println("Cause message: " + error.getCause().getMessage());
+                log.error("Cause: " + error.getCause().getClass().getName());
+                log.error("Cause message: " + error.getCause().getMessage());
             }
-            error.printStackTrace();
-            System.err.println("===========================");
 
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             errorType = "Internal Server Error";
@@ -64,9 +69,15 @@ public class ErrorHandler {
                 Instant.now(),
                 path);
 
-        return ServerResponse
+        var responseSpec = ServerResponse
                 .status(status)
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(errorResponse);
+                .contentType(MediaType.APPLICATION_JSON);
+        
+        // Add WWW-Authenticate header for 401 Unauthorized responses
+        if (status == HttpStatus.UNAUTHORIZED) {
+            responseSpec = responseSpec.header("WWW-Authenticate", "Basic realm=\"Access to course catalog\"");
+        }
+        
+        return responseSpec.bodyValue(errorResponse);
     }
 }

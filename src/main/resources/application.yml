@@ -24,6 +24,11 @@ spring:
     flyway:
         enabled: false
 
+aws:
+    region: ${AWS_REGION:us-east-1}
+    s3:
+        bucket-name: ${S3_BUCKET_NAME}
+
 logging:
   level:
     org:

@@ -24,6 +24,8 @@ services:
       POSTGRES_DB: <database-name>
       POSTGRES_USER: <database-username>
       POSTGRES_PASSWORD: <database-password>
+      AWS_REGION: <aws-region>
+      S3_BUCKET_NAME: <s3-bucket-name>
     
 volumes:
   postgres_data:

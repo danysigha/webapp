@@ -11,7 +11,8 @@ WorkingDirectory=/opt/csye6225
 
 # This file does NOT exist in the image.
 # Terraform writes it via EC2 User Data on first boot.
-# It contains: POSTGRESQL_HOST, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
+# It contains: POSTGRESQL_HOST, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD,
+#              AWS_REGION, S3_BUCKET_NAME
 EnvironmentFile=/etc/csye6225/env
 
 ExecStart=/usr/bin/java -jar /opt/csye6225/app.jar

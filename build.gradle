@@ -34,9 +34,14 @@ dependencies {
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-database-postgresql'
 
+    // AWS SDK v2
+    implementation platform('software.amazon.awssdk:bom:2.29.52')
+    implementation 'software.amazon.awssdk:s3'
+
     testImplementation 'org.testcontainers:testcontainers:2.0.3'
     testImplementation 'org.testcontainers:testcontainers-postgresql:2.0.3'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter:2.0.3'
+    testImplementation 'org.testcontainers:localstack:1.21.4'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webclient-test'
