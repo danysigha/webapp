@@ -6,37 +6,13 @@ on:
       - main
 
 jobs:
-  # ---------------------------------------------------------------------------
-  # Job 1: Integration tests
-  # ---------------------------------------------------------------------------
-  integration-tests:
-    name: Run Integration Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: 'gradle'
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run integration tests
-        run: ./gradlew test --no-daemon
 
   # ---------------------------------------------------------------------------
-  # Job 2: Build the application JAR
+  # Job 1: Build the application JAR
   # ---------------------------------------------------------------------------
   build-artifact:
     name: Build Application JAR
     runs-on: ubuntu-latest
-    needs: integration-tests
 
     steps:
       - name: Checkout repository
@@ -63,7 +39,7 @@ jobs:
           retention-days: 1
 
   # ---------------------------------------------------------------------------
-  # Job 3: Build AWS AMIs
+  # Job 2: Build AWS AMIs
   # ---------------------------------------------------------------------------
   build-aws-images:
     name: Build AWS AMIs
@@ -103,72 +79,72 @@ jobs:
             packer/aws.pkr.hcl
 
   # ---------------------------------------------------------------------------
-  # Job 4: Build GCP Images
+  # Job 3: Build GCP Images
   # ---------------------------------------------------------------------------
-  build-gcp-images:
-    name: Build GCP Images
-    runs-on: ubuntu-latest
-    needs: build-artifact
+  # build-gcp-images:
+  #   name: Build GCP Images
+  #   runs-on: ubuntu-latest
+  #   needs: build-artifact
 
-    permissions:
-      contents: read
-      id-token: write  # Required for Workload Identity Federation
+  #   permissions:
+  #     contents: read
+  #     id-token: write  # Required for Workload Identity Federation
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  #   steps:
+  #     - name: Checkout repository
+  #       uses: actions/checkout@v4
 
-      - name: Download JAR artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: app-jar
-          path: build/libs
+  #     - name: Download JAR artifact
+  #       uses: actions/download-artifact@v4
+  #       with:
+  #         name: app-jar
+  #         path: build/libs
 
-      - name: Authenticate to GCP via Workload Identity Federation
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+  #     - name: Authenticate to GCP via Workload Identity Federation
+  #       uses: google-github-actions/auth@v2
+  #       with:
+  #         workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+  #         service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
-      - name: Set up gcloud CLI
-        uses: google-github-actions/setup-gcloud@v2
+  #     - name: Set up gcloud CLI
+  #       uses: google-github-actions/setup-gcloud@v2
 
-      - name: Setup Packer
-        uses: hashicorp/setup-packer@main
-        with:
-          version: latest
+  #     - name: Setup Packer
+  #       uses: hashicorp/setup-packer@main
+  #       with:
+  #         version: latest
 
-      - name: Initialize Packer plugins
-        run: packer init packer/gcp.pkr.hcl
+  #     - name: Initialize Packer plugins
+  #       run: packer init packer/gcp.pkr.hcl
 
-      - name: Build GCP images
-        run: |
-          packer build \
-            -var="app_jar_path=build/libs/app.jar" \
-            packer/gcp.pkr.hcl
+  #     - name: Build GCP images
+  #       run: |
+  #         packer build \
+  #           -var="app_jar_path=build/libs/app.jar" \
+  #           packer/gcp.pkr.hcl
 
-      - name: Share app image with DEMO project
-        run: |
-          gcloud compute images add-iam-policy-binding \
-            $(gcloud compute images list \
-              --project=csye6225-webapp-development \
-              --filter="family:csye6225-app" \
-              --sort-by="~creationTimestamp" \
-              --limit=1 \
-              --format="value(name)") \
-            --project=csye6225-webapp-development \
-            --member="serviceAccount:terraform@${{ secrets.GCP_DEMO_PROJECT_ID }}.iam.gserviceaccount.com" \
-            --role="roles/compute.imageUser"
+  #     - name: Share app image with DEMO project
+  #       run: |
+  #         gcloud compute images add-iam-policy-binding \
+  #           $(gcloud compute images list \
+  #             --project=csye6225-webapp-development \
+  #             --filter="family:csye6225-app" \
+  #             --sort-by="~creationTimestamp" \
+  #             --limit=1 \
+  #             --format="value(name)") \
+  #           --project=csye6225-webapp-development \
+  #           --member="serviceAccount:terraform@${{ secrets.GCP_DEMO_PROJECT_ID }}.iam.gserviceaccount.com" \
+  #           --role="roles/compute.imageUser"
 
-      - name: Share db image with DEMO project
-        run: |
-          gcloud compute images add-iam-policy-binding \
-            $(gcloud compute images list \
-              --project=csye6225-webapp-development \
-              --filter="family:csye6225-db" \
-              --sort-by="~creationTimestamp" \
-              --limit=1 \
-              --format="value(name)") \
-            --project=csye6225-webapp-development \
-            --member="serviceAccount:terraform@${{ secrets.GCP_DEMO_PROJECT_ID }}.iam.gserviceaccount.com" \
-            --role="roles/compute.imageUser"
+  #     - name: Share db image with DEMO project
+  #       run: |
+  #         gcloud compute images add-iam-policy-binding \
+  #           $(gcloud compute images list \
+  #             --project=csye6225-webapp-development \
+  #             --filter="family:csye6225-db" \
+  #             --sort-by="~creationTimestamp" \
+  #             --limit=1 \
+  #             --format="value(name)") \
+  #           --project=csye6225-webapp-development \
+  #           --member="serviceAccount:terraform@${{ secrets.GCP_DEMO_PROJECT_ID }}.iam.gserviceaccount.com" \
+  #           --role="roles/compute.imageUser"

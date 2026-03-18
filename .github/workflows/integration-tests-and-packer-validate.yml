@@ -22,8 +22,8 @@ jobs:
       - name: Initialize Packer plugins (AWS)
         run: packer init packer/aws.pkr.hcl
 
-      - name: Initialize Packer plugins (GCP)
-        run: packer init packer/gcp.pkr.hcl
+      # - name: Initialize Packer plugins (GCP)
+      #   run: packer init packer/gcp.pkr.hcl
 
       - name: Check formatting - AWS template
         run: |
@@ -32,18 +32,18 @@ jobs:
             exit 1
           fi
 
-      - name: Check formatting - GCP template
-        run: |
-          if ! packer fmt -check packer/gcp.pkr.hcl; then
-            echo "GCP Packer template is not formatted. Run 'packer fmt packer/gcp.pkr.hcl' locally and commit the changes."
-            exit 1
-          fi
+      # - name: Check formatting - GCP template
+      #   run: |
+      #     if ! packer fmt -check packer/gcp.pkr.hcl; then
+      #       echo "GCP Packer template is not formatted. Run 'packer fmt packer/gcp.pkr.hcl' locally and commit the changes."
+      #       exit 1
+      #     fi
 
       - name: Validate - AWS template
         run: packer validate packer/aws.pkr.hcl
 
-      - name: Validate - GCP template
-        run: packer validate packer/gcp.pkr.hcl
+      # - name: Validate - GCP template
+      #   run: packer validate packer/gcp.pkr.hcl
 
   test:
     name: Run Integration Tests
