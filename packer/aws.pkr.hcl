@@ -82,38 +82,38 @@ source "amazon-ebs" "app" {
 }
 
 # ---------------------------------------------------------------------------
-# Shared source config — db image
+# Shared source config — db image [NO LONGER USED]
 # ---------------------------------------------------------------------------
 
-source "amazon-ebs" "db" {
-  region          = var.aws_region
-  ami_name        = "csye6225_spr26_db_${formatdate("YYYY_MM_DD_hh_mm", timestamp())}"
-  ami_description = "CSYE6225 Database AMI"
+# source "amazon-ebs" "db" {
+#   region          = var.aws_region
+#   ami_name        = "csye6225_spr26_db_${formatdate("YYYY_MM_DD_hh_mm", timestamp())}"
+#   ami_description = "CSYE6225 Database AMI"
 
-  ami_users = [var.demo_account_id]
+#   ami_users = [var.demo_account_id]
 
-  aws_polling {
-    delay_seconds = 120
-    max_attempts  = 50
-  }
+#   aws_polling {
+#     delay_seconds = 120
+#     max_attempts  = 50
+#   }
 
-  instance_type = var.instance_type
-  source_ami    = var.source_ami
-  ssh_username  = var.ssh_username
-  subnet_id     = var.subnet_id
+#   instance_type = var.instance_type
+#   source_ami    = var.source_ami
+#   ssh_username  = var.ssh_username
+#   subnet_id     = var.subnet_id
 
-  launch_block_device_mappings {
-    delete_on_termination = true
-    device_name           = "/dev/sda1"
-    volume_size           = 8
-    volume_type           = "gp2"
-  }
+#   launch_block_device_mappings {
+#     delete_on_termination = true
+#     device_name           = "/dev/sda1"
+#     volume_size           = 8
+#     volume_type           = "gp2"
+#   }
 
-  tags = {
-    Name = "csye6225-db"
-    Role = "database"
-  }
-}
+#   tags = {
+#     Name = "csye6225-db"
+#     Role = "database"
+#   }
+# }
 
 # ---------------------------------------------------------------------------
 # App image build
@@ -152,20 +152,20 @@ build {
 }
 
 # ---------------------------------------------------------------------------
-# DB image build
+# DB image build [NO LONGER USED]
 # ---------------------------------------------------------------------------
 
-build {
-  name    = "db"
-  sources = ["source.amazon-ebs.db"]
+# build {
+#   name    = "db"
+#   sources = ["source.amazon-ebs.db"]
 
-  # 1. Update OS
-  provisioner "shell" {
-    script = "packer/db/updateOs.sh"
-  }
+#   # 1. Update OS
+#   provisioner "shell" {
+#     script = "packer/db/updateOs.sh"
+#   }
 
-  # 2. Install and configure PostgreSQL
-  provisioner "shell" {
-    script = "packer/db/dbSetup.sh"
-  }
-}
+#   # 2. Install and configure PostgreSQL
+#   provisioner "shell" {
+#     script = "packer/db/dbSetup.sh"
+#   }
+# }
