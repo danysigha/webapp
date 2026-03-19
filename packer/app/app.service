@@ -1,6 +1,6 @@
 [Unit]
 Description=CSYE6225 Reactive Spring Boot Application
-After=network.target
+After=network.target cloud-final.service
 Wants=network.target
 
 [Service]
