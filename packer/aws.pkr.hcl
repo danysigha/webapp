@@ -149,6 +149,20 @@ build {
   provisioner "shell" {
     script = "packer/app/appSetup.sh"
   }
+
+  # 6. Copy CloudWatch agent config
+  provisioner "file" {
+    source      = "packer/app/cloudwatch-config.json"
+    destination = "/tmp/cloudwatch-config.json"
+  }
+
+  # 7. Move CloudWatch config into place
+  provisioner "shell" {
+    inline = [
+      "sudo mv /tmp/cloudwatch-config.json /opt/cloudwatch-config.json",
+      "sudo chmod 644 /opt/cloudwatch-config.json"
+    ]
+  }
 }
 
 # ---------------------------------------------------------------------------
