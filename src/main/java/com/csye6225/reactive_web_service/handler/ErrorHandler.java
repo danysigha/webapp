@@ -30,8 +30,8 @@ public class ErrorHandler {
             status = baseEx.getStatus();
             errorType = baseEx.getErrorType();
             message = baseEx.getMessage();
-            log.error("Cloud instance metadata retrieval failed, returning 503: {}",
-                    error.getMessage(), error); // add the error as the third arg to get stack trace
+            log.error("Application error - Type: {}, Status: {}, Message: {}",
+                    baseEx.getErrorType(), status, baseEx.getMessage(), error);
 
         } else if (error instanceof UsernameNotFoundException) {
             status = HttpStatus.UNAUTHORIZED;
@@ -50,13 +50,8 @@ public class ErrorHandler {
             errorType = "Unsupported Media Type";
             message = "Content-Type must be application/json";
         } else {
-            log.error("=== UNHANDLED EXCEPTION ===");
-            log.error("Exception type: " + error.getClass().getName());
-            log.error("Message: " + error.getMessage());
-            if (error.getCause() != null) {
-                log.error("Cause: " + error.getCause().getClass().getName());
-                log.error("Cause message: " + error.getCause().getMessage());
-            }
+            log.error("Unhandled exception occurred - Type: {}, Message: {}, Path: {}",
+                    error.getClass().getName(), error.getMessage(), path, error);
 
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             errorType = "Internal Server Error";
