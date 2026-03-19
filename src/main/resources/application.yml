@@ -30,10 +30,27 @@ aws:
         bucket-name: ${S3_BUCKET_NAME}
 
 logging:
+  file:
+    name: /var/log/csye6225/app.log
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   level:
-    org:
-      springframework:
-        security: DEBUG
+    root: INFO
+    com.csye6225.reactive_web_service: DEBUG
+    org.springframework: INFO
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
+        host: localhost
+        port: 8125
+        flavor: datadog
 
 
 # JDBC
