@@ -34,6 +34,9 @@ dependencies {
     implementation 'com.zaxxer:HikariCP'
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-database-postgresql'
+    
+    // JSON Structured Logging
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
 
     // AWS SDK v2
     implementation platform('software.amazon.awssdk:bom:2.29.52')
