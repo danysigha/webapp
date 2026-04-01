@@ -2,9 +2,14 @@ spring:
     application:
         name: reactive-web-service
     datasource:
-        url: jdbc:postgresql://${POSTGRESQL_HOST:db}:5432/${POSTGRES_DB}
-        username: ${POSTGRES_USER}
-        password: ${POSTGRES_PASSWORD}
+        # When using Secrets Manager (db.secrets.enabled=true):
+        #   - These values are overridden by SecretsManagerDatasourceConfig
+        #   - Leave as-is for development/local testing
+        # When NOT using Secrets Manager (production with standard env vars):
+        #   - These values are used from environment variables
+        url: jdbc:postgresql://${POSTGRESQL_HOST:db}:5432/${POSTGRES_DB:postgres}
+        username: ${POSTGRES_USER:postgres}
+        password: ${POSTGRES_PASSWORD:postgres}
         hikari:
             maximum-pool-size: 10
             minimum-idle: 5
@@ -28,6 +33,22 @@ aws:
     region: ${AWS_REGION:us-east-1}
     s3:
         bucket-name: ${S3_BUCKET_NAME}
+
+# Database Secrets Manager Configuration
+db:
+    secrets:
+        # Set to 'true' to fetch database credentials from AWS Secrets Manager
+        # Default: false (use environment variables for backward compatibility)
+        # 
+        # When enabled:
+        #   - The application fetches credentials at startup from Secrets Manager
+        #   - Uses the IAM instance profile for authentication (no hardcoded credentials)
+        #   - Requires DB_SECRET_ID environment variable (e.g., "prod/db/creds")
+        #   - Credentials are never written to disk or logs
+        enabled: ${DB_SECRETS_ENABLED:false}
+    # The AWS Secrets Manager secret ID/name (e.g., "prod/db/creds" or "prod/rds/password")
+    # Only used when db.secrets.enabled=true
+    secret-id: ${DB_SECRET_ID:}
 
 logging:
     # Logging is now configured via logback-spring.xml for JSON structured logs
