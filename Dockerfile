@@ -27,6 +27,10 @@ EXPOSE 8080
 
 # Setup an app user so the container doesn't run as the root user
 RUN useradd app && chown app:app /opt/app
+
+# Create log directory with proper permissions
+RUN mkdir -p /var/log/csye6225 && chown app:app /var/log/csye6225
+
 USER app
 
 COPY --from=builder /opt/app/build/libs/app.jar app.jar
