@@ -3,17 +3,17 @@ spring:
         name: reactive-web-service
     # Keep datasource config - Testcontainers will override the URL
     datasource:
-      # Dummy values - Testcontainers will replace these via @DynamicPropertySource
-      url: jdbc:postgresql://localhost:5432/test
-      username: test
-      password: test
-      driver-class-name: org.postgresql.Driver
-      hikari:
-        maximum-pool-size: 10
-        minimum-idle: 5
-        connection-timeout: 30000
-        idle-timeout: 600000
-        max-lifetime: 1800000
+        # Dummy values - Testcontainers will replace these via @DynamicPropertySource
+        url: jdbc:postgresql://localhost:5432/test
+        username: test
+        password: test
+        driver-class-name: org.postgresql.Driver
+        hikari:
+            maximum-pool-size: 10
+            minimum-idle: 5
+            connection-timeout: 30000
+            idle-timeout: 600000
+            max-lifetime: 1800000
 
     jpa:
         hibernate:
@@ -29,18 +29,29 @@ spring:
         enabled: false
 
 app:
-    base-url: http://localhost:8080  # Dummy value for bean creation
+    base-url: http://localhost:8080 # Dummy value for bean creation
 
 aws:
     region: us-east-1
     s3:
         bucket-name: test-bucket
 
+management:
+    metrics:
+        enable:
+            # Disable all built-in Spring metrics in tests
+            jvm: false
+            process: false
+            system: false
+            logback: false
+            tomcat: false
+            hikaricp: false
+
 logging:
-  level:
-    org.springframework.security: DEBUG
-    org.hibernate.tool.schema: DEBUG          # Shows validation errors
-    org.hibernate.SQL: DEBUG                  # Shows SQL
-    org.springframework.orm.jpa: DEBUG        # Shows JPA operations
-    org.flywaydb: DEBUG                       # Shows Flyway migrations
-    org.testcontainers: INFO                  # Shows container startup
+    level:
+        org.springframework.security: DEBUG
+        org.hibernate.tool.schema: DEBUG # Shows validation errors
+        org.hibernate.SQL: DEBUG # Shows SQL
+        org.springframework.orm.jpa: DEBUG # Shows JPA operations
+        org.flywaydb: DEBUG # Shows Flyway migrations
+        org.testcontainers: INFO # Shows container startup
