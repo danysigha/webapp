@@ -10,7 +10,7 @@
                   {
                       "file_path": "/var/log/csye6225/app.log",
                       "log_group_name": "csye6225",
-                      "log_stream_name": "webapp-${APP_VERSION}"
+                      "log_stream_name": "${APP_ENV}-${APP_VERSION}"
                   }
               ]
           }
