@@ -35,6 +35,8 @@ aws:
     region: us-east-1
     s3:
         bucket-name: test-bucket
+    sns:
+        topic-arn: arn:aws:sns:us-east-1:123456789012:test-topic
 
 management:
     metrics:
