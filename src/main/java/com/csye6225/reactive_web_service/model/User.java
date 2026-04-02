@@ -54,4 +54,14 @@ public class User {
     @LastModifiedDate
     @Column(name = "account_updated", nullable = false, columnDefinition = "TIMESTAMP WITH TIME ZONE")
     private Instant accountUpdated;
+
+    @Builder.Default
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
+    @Column(name = "verification_token")
+    private UUID verificationToken;
+
+    @Column(name = "token_expiry", columnDefinition = "TIMESTAMP WITH TIME ZONE")
+    private Instant tokenExpiry;
 }

@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     account_created TIMESTAMP WITH TIME ZONE NOT NULL,
-    account_updated TIMESTAMP WITH TIME ZONE NOT NULL
+    account_updated TIMESTAMP WITH TIME ZONE NOT NULL,
+    email_verified BOOLEAN NOT NULL DEFAULT false,
+    verification_token UUID,
+    token_expiry TIMESTAMP WITH TIME ZONE
 );
 
 CREATE TABLE IF NOT EXISTS health_checks (

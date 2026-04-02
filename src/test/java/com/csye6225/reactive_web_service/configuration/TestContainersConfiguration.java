@@ -12,6 +12,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.sns.SnsClient;
 
 // @Configuration: Loaded when your actual application runs 
 // @TestConfiguration: Only loaded when tests run, and only 
@@ -42,7 +43,7 @@ public class TestContainersConfiguration {
     @SuppressWarnings("resource")
     public LocalStackContainer localStack() {
         return new LocalStackContainer(DockerImageName.parse("localstack/localstack:3"))
-                .withServices(Service.S3);
+                .withServices(Service.S3, Service.SNS);
     }
 
     @Bean
@@ -57,5 +58,16 @@ public class TestContainersConfiguration {
         // Pre-create the test bucket used in integration tests
         client.createBucket(r -> r.bucket("test-bucket"));
         return client;
+    }
+
+    @Bean
+    @Primary
+    public SnsClient testSnsClient(LocalStackContainer localStack) {
+        return SnsClient.builder()
+                .region(Region.US_EAST_1)
+                .endpointOverride(localStack.getEndpoint())
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create("test", "test")))
+                .build();
     }
 }

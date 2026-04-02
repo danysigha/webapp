@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.is;
 
@@ -1082,6 +1083,155 @@ public class ApiTests extends BaseIntegrationTest {
             assertTrue(userRepository.findByUsername("bulk" + i + "@example.com").isPresent(),
                     "User bulk" + i + " should exist in database");
         }
+    }
+
+    // ============================================================================
+    // EMAIL VALIDATION TESTS
+    // ============================================================================
+
+    @Test
+    public void whenValidateEmailWithValidTokenAndNotExpired_thenSuccess() {
+        // Create a user
+        UserCreationRequest newUser = new UserCreationRequest("John", "Doe", "validate.test@example.com", "password123");
+
+        with()
+                .contentType("application/json")
+                .body(newUser)
+                .when()
+                .request("POST", "/v1/user")
+                .then()
+                .statusCode(201);
+
+        // Get the user from database and extract token
+        User createdUser = userRepository
+                .findByUsername("validate.test@example.com")
+                .orElseThrow(() -> new AssertionError("User not found in database"));
+
+        java.util.UUID token = createdUser.getVerificationToken();
+
+        // Validate email with valid token
+        given()
+                .queryParam("email", "validate.test@example.com")
+                .queryParam("token", token.toString())
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(200);
+
+        // Verify email_verified is set to true
+        User validatedUser = userRepository
+                .findByUsername("validate.test@example.com")
+                .orElseThrow(() -> new AssertionError("User not found in database"));
+
+        assertTrue(validatedUser.getEmailVerified(), "Email should be verified");
+        assertNull(validatedUser.getVerificationToken(), "Verification token should be cleared");
+        assertNull(validatedUser.getTokenExpiry(), "Token expiry should be cleared");
+    }
+
+    @Test
+    public void whenValidateEmailWithExpiredToken_thenBadRequest() {
+        // Create a user
+        UserCreationRequest newUser = new UserCreationRequest("Jane", "Doe", "expired.test@example.com", "password123");
+
+        with()
+                .contentType("application/json")
+                .body(newUser)
+                .when()
+                .request("POST", "/v1/user")
+                .then()
+                .statusCode(201);
+
+        // Get the user from database and manually expire the token
+        User createdUser = userRepository
+                .findByUsername("expired.test@example.com")
+                .orElseThrow(() -> new AssertionError("User not found in database"));
+
+        java.util.UUID token = createdUser.getVerificationToken();
+
+        // Manually set token expiry to past
+        createdUser.setTokenExpiry(java.time.Instant.now().minusSeconds(60));
+        userRepository.save(createdUser);
+
+        // Try to validate email with expired token
+        given()
+                .queryParam("email", "expired.test@example.com")
+                .queryParam("token", token.toString())
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400)
+                .body(containsString("expired"));
+    }
+
+    @Test
+    public void whenValidateEmailWithInvalidToken_thenBadRequest() {
+        // Try to validate email with non-existent user or invalid token
+        java.util.UUID invalidToken = java.util.UUID.randomUUID();
+
+        given()
+                .queryParam("email", "nonexistent@example.com")
+                .queryParam("token", invalidToken.toString())
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400)
+                .body(containsString("Invalid"));
+    }
+
+    @Test
+    public void whenValidateEmailWithWrongEmail_thenBadRequest() {
+        // Create a user
+        UserCreationRequest newUser = new UserCreationRequest("Bob", "Smith", "correct.test@example.com", "password123");
+
+        with()
+                .contentType("application/json")
+                .body(newUser)
+                .when()
+                .request("POST", "/v1/user")
+                .then()
+                .statusCode(201);
+
+        // Get the user from database and extract token
+        User createdUser = userRepository
+                .findByUsername("correct.test@example.com")
+                .orElseThrow(() -> new AssertionError("User not found in database"));
+
+        java.util.UUID token = createdUser.getVerificationToken();
+
+        // Try to validate email with wrong email address but correct token
+        given()
+                .queryParam("email", "wrong.test@example.com")
+                .queryParam("token", token.toString())
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
+    public void whenValidateEmailMissingQueryParameters_thenBadRequest() {
+        // Missing both email and token
+        given()
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400);
+
+        // Missing token
+        given()
+                .queryParam("email", "test@example.com")
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400);
+
+        // Missing email
+        given()
+                .queryParam("token", java.util.UUID.randomUUID().toString())
+                .when()
+                .get("/v1/validateEmail")
+                .then()
+                .statusCode(400);
     }
 
     private String basicAuthHeader(String username, String password) {
