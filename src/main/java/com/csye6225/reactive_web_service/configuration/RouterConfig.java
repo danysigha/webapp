@@ -24,6 +24,7 @@ public class RouterConfig {
                 .andRoute(POST("/v1/user"), handler::createUser)
                 .andRoute(GET("/v1/user/self"), handler::getCurrentUser)
                 .andRoute(PUT("/v1/user/self"), handler::updateUser)
+                .andRoute(GET("/v1/validateEmail"), handler::validateEmail)
                 .andRoute(RequestPredicates.path("/v1/metadata"), handler::getCloudMetadata)
                 .andRoute(GET("/v1/courses"), handler::getAllCourses)
                 .andRoute(POST("/v1/courses"), handler::createCourse)
