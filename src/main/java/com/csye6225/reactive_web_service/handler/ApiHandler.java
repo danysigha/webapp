@@ -97,6 +97,28 @@ public class ApiHandler {
                 .onErrorResume(error -> ErrorHandler.handleError(error, request.path()));
     }
 
+    public Mono<ServerResponse> validateEmail(ServerRequest request) {
+        log.info("Incoming request: {} {}", request.method(), request.path());
+
+        try {
+            String email = request.queryParam("email")
+                    .orElseThrow(() -> new BadRequestException("Email query parameter is required"));
+            String tokenParam = request.queryParam("token")
+                    .orElseThrow(() -> new BadRequestException("Token query parameter is required"));
+
+            java.util.UUID token = java.util.UUID.fromString(tokenParam);
+
+            log.debug("Validating email: {} with token: {}", email, token);
+            return userService.validateEmail(email, token)
+                    .then(ServerResponse.ok().build())
+                    .doOnSuccess(response -> log.info("Email validation successful for: {}", email))
+                    .onErrorResume(error -> ErrorHandler.handleError(error, request.path()));
+        } catch (IllegalArgumentException | BadRequestException e) {
+            log.warn("Email validation request rejected: {}", e.getMessage());
+            return ErrorHandler.handleError(new BadRequestException(e.getMessage()), request.path());
+        }
+    }
+
     public Mono<ServerResponse> healthCheck(ServerRequest request) {
         log.info("Incoming request: {} {}", request.method(), request.path());
 

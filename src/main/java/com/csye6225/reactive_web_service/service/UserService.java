@@ -1,6 +1,8 @@
 package com.csye6225.reactive_web_service.service;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,11 +30,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MeterRegistry meterRegistry;
+    private final SnsPublisherService snsPublisherService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, MeterRegistry meterRegistry) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, MeterRegistry meterRegistry, SnsPublisherService snsPublisherService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.meterRegistry = meterRegistry;
+        this.snsPublisherService = snsPublisherService;
     }
 
     // Remove @Transactional - handle in one callable
@@ -55,17 +59,37 @@ public class UserService {
                 newUser.setPassword(passwordEncoder.encode(userCreationRequest.getPassword()));
                 newUser.setFirstName(userCreationRequest.getFirstName());
                 newUser.setLastName(userCreationRequest.getLastName());
+                newUser.setEmailVerified(false);
 
                 User savedUser = userRepository.save(newUser);
                 log.info("User created successfully - ID: {}, Username: {}", savedUser.getId(), savedUser.getUsername());
 
+                // Generate verification token
+                UUID verificationToken = UUID.randomUUID();
+                Instant tokenExpiry = Instant.now().plusSeconds(60); // 1 minute expiry
+
+                // Update user with token and expiry
+                savedUser.setVerificationToken(verificationToken);
+                savedUser.setTokenExpiry(tokenExpiry);
+                User updatedUser = userRepository.save(savedUser);
+                log.debug("Verification token generated for user: {}", savedUser.getId());
+
+                // Publish to SNS
+                try {
+                    snsPublisherService.publishEmailVerification(savedUser.getUsername(), verificationToken);
+                    log.info("Email verification published to SNS for user: {}", savedUser.getId());
+                } catch (Exception e) {
+                    log.error("Failed to publish to SNS for user: {}", savedUser.getId(), e);
+                    // Continue with user creation even if SNS publish fails
+                }
+
                 return new UserCreationResponse(
-                        savedUser.getId(),
-                        savedUser.getFirstName(),
-                        savedUser.getLastName(),
-                        savedUser.getUsername(),
-                        savedUser.getAccountCreated(),
-                        savedUser.getAccountUpdated());
+                        updatedUser.getId(),
+                        updatedUser.getFirstName(),
+                        updatedUser.getLastName(),
+                        updatedUser.getUsername(),
+                        updatedUser.getAccountCreated(),
+                        updatedUser.getAccountUpdated());
             })
         )
                 .subscribeOn(Schedulers.boundedElastic())
@@ -150,6 +174,37 @@ public class UserService {
 
                 userRepository.save(currentUser);
                 log.info("User updated successfully: {}", username);
+                return null;
+            })
+        )
+                .subscribeOn(Schedulers.boundedElastic())
+                .timeout(Duration.ofSeconds(5))
+                .then();
+    }
+
+    public Mono<Void> validateEmail(String email, UUID token) {
+        log.debug("Validating email for user: {} with token: {}", email, token);
+        return Mono.fromCallable(() -> 
+            meterRegistry.timer("db.user.validate-email").record(() -> {
+                User user = userRepository.findByUsernameAndVerificationToken(email, token)
+                        .orElseThrow(() -> {
+                            log.warn("Email validation failed: user not found or invalid token for email: {}", email);
+                            throw new BadRequestException("Invalid email or token");
+                        });
+
+                // Check if token has expired
+                if (user.getTokenExpiry() != null && Instant.now().isAfter(user.getTokenExpiry())) {
+                    log.warn("Email validation failed: token expired for email: {}", email);
+                    throw new BadRequestException("Verification token has expired");
+                }
+
+                // Mark email as verified and clear token
+                user.setEmailVerified(true);
+                user.setVerificationToken(null);
+                user.setTokenExpiry(null);
+                userRepository.save(user);
+
+                log.info("Email verified successfully for user: {}", user.getId());
                 return null;
             })
         )
