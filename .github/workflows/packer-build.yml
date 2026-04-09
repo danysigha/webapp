@@ -81,10 +81,10 @@ jobs:
       - name: Extract AMI ID from Packer manifest
         id: ami
         run: |
-          # Get the most recent AMI from csye6225-app family in DEMO account
+          # Get the most recent AMI from csye6225_spr26_app_ naming pattern
           AMI_ID=$(aws ec2 describe-images \
             --owners self \
-            --filters "Name=tag:Packer,Values=true" "Name=name,Values=csye6225-app*" \
+            --filters "Name=name,Values=csye6225_spr26_app_*" \
             --query 'sort_by(Images, &CreationDate)[-1].ImageId' \
             --output text)
           echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
