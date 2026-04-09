@@ -28,12 +28,12 @@ variable "ssh_username" {
 
 variable "subnet_id" {
   type    = string
-  default = "subnet-05556c448abf56b61"
+  default = "subnet-0eeffc3677adb6309"
 }
 
-variable "demo_account_id" {
+variable "dev_account_id" {
   type    = string
-  default = "910869613869"
+  default = "195249791636"
 }
 
 variable "instance_type" {
@@ -56,7 +56,7 @@ source "amazon-ebs" "app" {
   ami_name        = "csye6225_spr26_app_${formatdate("YYYY_MM_DD_hh_mm", timestamp())}"
   ami_description = "CSYE6225 Web Application AMI"
 
-  ami_users = [var.demo_account_id]
+  ami_users = [var.dev_account_id]
 
   aws_polling {
     delay_seconds = 120
