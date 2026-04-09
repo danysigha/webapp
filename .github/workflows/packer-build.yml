@@ -56,11 +56,11 @@ jobs:
           name: app-jar
           path: build/libs
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (DEMO Account)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.AWS_DEMO_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_DEMO_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
       - name: Setup Packer
@@ -77,6 +77,133 @@ jobs:
             -var="app_jar_path=build/libs/app.jar" \
             -var="demo_account_id=${{ secrets.AWS_DEMO_ACCOUNT_ID }}" \
             packer/aws.pkr.hcl
+
+      - name: Extract AMI ID from Packer manifest
+        id: ami
+        run: |
+          # Get the most recent AMI from csye6225-app family in DEMO account
+          AMI_ID=$(aws ec2 describe-images \
+            --owners self \
+            --filters "Name=tag:Packer,Values=true" "Name=name,Values=csye6225-app*" \
+            --query 'sort_by(Images, &CreationDate)[-1].ImageId' \
+            --output text)
+          echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
+          echo "Built AMI ID: $AMI_ID"
+
+      - name: Share AMI with DEV Account
+        run: |
+          aws ec2 modify-image-attribute \
+            --image-id ${{ steps.ami.outputs.ami_id }} \
+            --launch-permission "Add=[{UserId=${{ secrets.AWS_DEV_ACCOUNT_ID }}}]"
+          echo "AMI shared with DEV account (${{ secrets.AWS_DEV_ACCOUNT_ID }})"
+
+      - name: Check if deployment resources exist
+        id: check_resources
+        run: |
+          #!/bin/bash
+          
+          LAUNCH_TEMPLATE_NAME="csye6225-web-instance"
+          ASG_NAME="csye6225-web-asg"
+          
+          # Check if Launch Template exists
+          TEMPLATE_COUNT=$(aws ec2 describe-launch-templates \
+            --launch-template-names "$LAUNCH_TEMPLATE_NAME" \
+            --query 'LaunchTemplates | length(@)' \
+            --output text 2>/dev/null || echo "0")
+          
+          # Check if ASG exists
+          ASG_COUNT=$(aws autoscaling describe-auto-scaling-groups \
+            --auto-scaling-group-names "$ASG_NAME" \
+            --query 'AutoScalingGroups | length(@)' \
+            --output text 2>/dev/null || echo "0")
+          
+          if [ "$TEMPLATE_COUNT" -eq 0 ] || [ "$ASG_COUNT" -eq 0 ]; then
+            echo "template_exists=false" >> $GITHUB_OUTPUT
+            echo "✗ Deployment resources not found (template: $TEMPLATE_COUNT, ASG: $ASG_COUNT)"
+            echo "Infrastructure may not be running. Skipping deployment steps."
+          else
+            echo "template_exists=true" >> $GITHUB_OUTPUT
+            echo "✓ All deployment resources found. Proceeding with deployment."
+          fi
+        shell: bash
+
+      - name: Create Launch Template Version
+        id: launch_template
+        if: steps.check_resources.outputs.template_exists == 'true'
+        run: |
+          VERSION=$(aws ec2 create-launch-template-version \
+            --launch-template-name csye6225-web-instance \
+            --source-version '$Latest' \
+            --launch-template-data "{\"ImageId\":\"${{ steps.ami.outputs.ami_id }}\"}" \
+            --query 'LaunchTemplateVersion.VersionNumber' \
+            --output text)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Created Launch Template version: $VERSION"
+
+      - name: Start Instance Refresh
+        id: refresh
+        if: steps.check_resources.outputs.template_exists == 'true'
+        run: |
+          REFRESH_ID=$(aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name csye6225-web-asg \
+            --query 'InstanceRefreshId' \
+            --output text)
+          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
+          echo "Started instance refresh: $REFRESH_ID"
+
+      - name: Wait for Instance Refresh to Complete
+        if: steps.check_resources.outputs.template_exists == 'true'
+        run: |
+          #!/bin/bash
+          set -e
+          
+          ASG_NAME="csye6225-web-asg"
+          MAX_WAIT_TIME=3600  # 1 hour
+          CHECK_INTERVAL=30   # Check every 30 seconds
+          ELAPSED=0
+          
+          echo "Waiting for instance refresh to complete..."
+          
+          while [ $ELAPSED -lt $MAX_WAIT_TIME ]; do
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --query 'InstanceRefreshes[0].Status' \
+              --output text)
+            
+            PERCENT=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --query 'InstanceRefreshes[0].PercentageComplete' \
+              --output text 2>/dev/null || echo "0")
+            
+            echo "Instance refresh status: $STATUS (${PERCENT}% complete, elapsed: ${ELAPSED}s)"
+            
+            case $STATUS in
+              "Successful")
+                echo "✓ Instance refresh completed successfully"
+                exit 0
+                ;;
+              "Failed")
+                echo "✗ Instance refresh failed"
+                exit 1
+                ;;
+              "Cancelled")
+                echo "✗ Instance refresh was cancelled"
+                exit 1
+                ;;
+              "Pending"|"InProgress")
+                sleep $CHECK_INTERVAL
+                ELAPSED=$((ELAPSED + CHECK_INTERVAL))
+                ;;
+              *)
+                echo "Unknown status: $STATUS"
+                exit 1
+                ;;
+            esac
+          done
+          
+          echo "✗ Instance refresh did not complete within ${MAX_WAIT_TIME} seconds"
+          exit 1
+        shell: bash
 
   # ---------------------------------------------------------------------------
   # Job 3: Build GCP Images
