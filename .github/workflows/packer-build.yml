@@ -75,7 +75,7 @@ jobs:
         run: |
           packer build \
             -var="app_jar_path=build/libs/app.jar" \
-            -var="demo_account_id=${{ secrets.AWS_DEMO_ACCOUNT_ID }}" \
+            -var="dev_account_id=${{ secrets.AWS_DEV_ACCOUNT_ID }}" \
             packer/aws.pkr.hcl
 
       - name: Extract AMI ID from Packer manifest
