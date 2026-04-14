@@ -1,7 +1,20 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '4.0.2'
     id 'io.spring.dependency-management' version '1.1.7'
+}
+
+test {
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true   // Coverage Gutters needs this
+        html.required = true  // nice browser report too
+    }
 }
 
 group = 'com.csye6225'
