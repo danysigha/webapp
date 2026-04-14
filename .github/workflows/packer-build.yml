@@ -56,11 +56,11 @@ jobs:
           name: app-jar
           path: build/libs
 
-      - name: Configure AWS credentials (DEMO Account)
+      - name: Configure AWS credentials (DEV Account)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_DEMO_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_DEMO_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.AWS_DEV_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_DEV_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
       - name: Setup Packer
@@ -75,7 +75,7 @@ jobs:
         run: |
           packer build \
             -var="app_jar_path=build/libs/app.jar" \
-            -var="dev_account_id=${{ secrets.AWS_DEV_ACCOUNT_ID }}" \
+            -var="demo_account_id=${{ secrets.AWS_DEMO_ACCOUNT_ID }}" \
             packer/aws.pkr.hcl | tee packer-output.log
 
       - name: Extract AMI ID from Packer output
@@ -90,12 +90,12 @@ jobs:
           echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
           echo "Built AMI ID: $AMI_ID"
 
-      - name: Share AMI with DEV Account
-        run: |
-          aws ec2 modify-image-attribute \
-            --image-id ${{ steps.ami.outputs.ami_id }} \
-            --launch-permission "Add=[{UserId=${{ secrets.AWS_DEV_ACCOUNT_ID }}}]"
-          echo "AMI shared with DEV account (${{ secrets.AWS_DEV_ACCOUNT_ID }})"
+      - name: Configure AWS credentials (DEMO Account)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_DEMO_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_DEMO_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
 
       - name: Check if deployment resources exist
         id: check_resources
