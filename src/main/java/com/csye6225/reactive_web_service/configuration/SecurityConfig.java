@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .pathMatchers("/v1/user").permitAll()
                         .pathMatchers("/v1/validateEmail").permitAll()
                         .pathMatchers("/healthz").permitAll()
-                        .pathMatchers("/health").permitAll()
+                        .pathMatchers("/hello").permitAll()
                         .pathMatchers("/v1/metadata").permitAll()
                         .anyExchange().authenticated())
                 .httpBasic(basic -> basic
