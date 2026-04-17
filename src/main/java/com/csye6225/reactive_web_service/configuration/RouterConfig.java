@@ -21,7 +21,7 @@ public class RouterConfig {
     public RouterFunction<ServerResponse> apiRoutes(ApiHandler handler) {
         return RouterFunctions
                 .route(RequestPredicates.path("/healthz"), handler::healthCheck)
-                .andRoute(RequestPredicates.path("/health"), handler::healthCheck)
+                .andRoute(RequestPredicates.path("/hello"), handler::healthCheck)
                 .andRoute(POST("/v1/user"), handler::createUser)
                 .andRoute(GET("/v1/user/self"), handler::getCurrentUser)
                 .andRoute(PUT("/v1/user/self"), handler::updateUser)
