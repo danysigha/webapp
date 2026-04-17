@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/v1/user").permitAll()
                         .pathMatchers("/v1/validateEmail").permitAll()
-                        .pathMatchers("/healthz").permitAll()
+                        .pathMatchers("/hello").permitAll()
                         .pathMatchers("/health").permitAll()
                         .pathMatchers("/v1/metadata").permitAll()
                         .anyExchange().authenticated())
